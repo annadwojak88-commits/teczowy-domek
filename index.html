@@ -314,6 +314,7 @@ input[type=checkbox]{width:22px!important;height:22px!important;accent-color:var
 .dev-note{font-size:12px;color:var(--lt);margin-top:10px;line-height:1.4}
 @media(max-width:520px){.dev-diffs{grid-template-columns:1fr}}
 .dev-diff b{min-width:46px;text-align:right;white-space:nowrap}
+.push-card{background:linear-gradient(135deg,#EEF3FF,#FFF7EC);border-color:#D9E3FA}
 </style>
 </head>
 <body>
@@ -572,6 +573,7 @@ function connectSupabase(manual){
     _remoteReady=true;_hadLocal=true;
     setOnline(true);
     startPolling();
+    setTimeout(function(){ensurePushSubscription(false);},3000);
     setTimeout(function(){try{autoBackupDaily();}catch(e){}},5000);
     if(!_bootDone())softRender();
     if(manual&&typeof showToast==='function')showToast('Połączono — dane aktualne');
@@ -1068,6 +1070,7 @@ function renderTopbar(){
   lb.onclick=function(){
     flushSave();
     var tok=_session&&_session.token;
+    removePushSubscription(tok);setAppBadgeCount(0);
     setTimeout(function(){if(tok)_rpc('td_logout',{p_token:tok}).catch(function(){});},1500);
     _saveSession(null);_remoteReady=false;stopPolling();
     S.currentUser=null;saveLocal(S);childViewId=null;currentTab='home';loadLoginUsers();render();};
@@ -1135,6 +1138,7 @@ function renderHome(main){
     '<div class="hello-date">'+dn+', '+new Date().getDate()+' '+MIES_D[new Date().getMonth()]+'</div>';
   main.appendChild(hello);
   renderInstallCard(main);
+  renderPushCard(main);
   renderMyTasks(main);
 
   // Powiadomienia
@@ -2394,7 +2398,31 @@ function _obsPending(children){
     return !o||(new Date()-new Date(o.date))>1000*60*60*24*60;
   });
 }
-function _isWorkday(d){var w=d.getDay();return w!==0&&w!==6;}
+// Kalendarz dni wolnych Tęczowego Domku
+function _tdEaster(y){var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(Date.UTC(y,mo-1,da));}
+function _tdIso(dt){return dt.toISOString().slice(0,10);}
+function _tdAdd(iso,n){var d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return _tdIso(d);}
+function _tdBaseOff(iso){
+  var d=new Date(iso+'T00:00:00Z'),y=d.getUTCFullYear(),m=d.getUTCMonth()+1,day=d.getUTCDate(),wd=d.getUTCDay();
+  if(wd===0||wd===6)return true;                                        // weekend
+  var md=iso.slice(5);
+  if(['01-01','01-06','05-01','05-03','08-15','11-01','11-11','12-24','12-25','12-26'].indexOf(md)!==-1)return true; // święta
+  if(m===12&&day>=24)return true;                                       // przerwa 24.12–1.01
+  var e=_tdEaster(y),em=_tdIso(new Date(e.getTime()+864e5)),bc=_tdIso(new Date(e.getTime()+60*864e5));
+  if(iso===em||iso===bc)return true;                                    // Poniedziałek Wielkanocny, Boże Ciało
+  // przerwa wakacyjna: ostatni tydzień lipca (tydzień z 31.07) + pierwszy tydzień sierpnia
+  var j31=new Date(Date.UTC(y,6,31)),start=new Date(j31.getTime()-((j31.getUTCDay()+6)%7)*864e5); // poniedziałek tygodnia z 31.07
+  var end=new Date(start.getTime()+11*864e5);                           // piątek następnego tygodnia
+  if(d>=start&&d<=end)return true;
+  return false;
+}
+// dzień wolny = wolny z kalendarza albo pojedynczy dzień roboczy między dwoma dniami wolnymi (mostek)
+function tdIsClosed(iso){
+  if(_tdBaseOff(iso))return true;
+  return _tdBaseOff(_tdAdd(iso,-1))&&_tdBaseOff(_tdAdd(iso,1));
+}
+
+function _isWorkday(d){var iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return !tdIsClosed(iso);}
 function _lastWorkdays(n){var out=[],d=new Date();while(out.length<n){if(_isWorkday(d))out.push(d.toISOString().slice(0,10));d.setDate(d.getDate()-1);}return out;}
 function _dailyStatus(grp,dateStr){
   var log=S.dailyLogs[dateStr+'_'+grp];
@@ -2470,6 +2498,7 @@ function renderMyTasks(main){
   if(bd.length)add(false,'🎉','Dziś urodziny!',bd.map(function(c){return c.name;}).join(', '),null,false);
 
   var todo=items.filter(function(i){return !i.done;}).length;
+  setAppBadgeCount(todo);
   if(!items.length){card.appendChild(el('div',{style:'font-size:13px;color:var(--lt);padding:6px 0'},'Na dziś nie ma zaplanowanych zadań 🌈'));}
   items.sort(function(a,b){return (a.done-b.done)||((b.urgent?1:0)-(a.urgent?1:0));});
   items.forEach(function(it){
@@ -2630,7 +2659,7 @@ function renderInstallCard(main){
   var c=el('div',{class:'card',style:'display:flex;gap:12px;align-items:center;background:linear-gradient(135deg,#FFF8E1,#FFFFFF);border-color:var(--a)'});
   c.appendChild(el('div',{style:'font-size:30px'},'📲'));
   var t=el('div',{style:'flex:1;font-size:13px'});
-  if(_isIOS())t.innerHTML='<b>Dodaj aplikację do ekranu telefonu</b><br><span style="color:var(--lt)">W Safari stuknij <b>Udostępnij</b> (kwadrat ze strzałką) → <b>Do ekranu początkowego</b>.</span>';
+  if(_isIOS())t.innerHTML='<b>Dodaj aplikację do ekranu telefonu</b><br><span style="color:var(--lt)">W Safari stuknij <b>Udostępnij</b> (kwadrat ze strzałką) → <b>Do ekranu początkowego</b>. Potem otwórz aplikację z ikony i włącz przypomnienia o dzienniku — na iPhonie działają tylko w ten sposób.</span>';
   else t.innerHTML='<b>Zainstaluj aplikację na telefonie</b><br><span style="color:var(--lt)">Będzie się otwierać z ikony jak zwykła aplikacja.</span>';
   c.appendChild(t);
   var col=el('div',{style:'display:flex;flex-direction:column;gap:6px'});
@@ -2898,11 +2927,63 @@ function renderBellPanel(app){
 }
 // ── Powiadomienia systemowe (na ekranie telefonu/komputera) ──
 var NOTIF_KEY='td_last_notified';
+// ── PRZYPOMNIENIA PUSH (działają także przy zamkniętej aplikacji) ──
+var VAPID_PUBLIC=null;
+function pushSupported(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&location.protocol==='https:';}
+function _getVapid(){return VAPID_PUBLIC?Promise.resolve(VAPID_PUBLIC):_rpc('td_push_vapid',{}).then(function(k){if(!k)throw new Error('brak klucza');VAPID_PUBLIC=k;return k;});}
+function _vapidKey(){var s=VAPID_PUBLIC.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var r=atob(s),o=new Uint8Array(r.length);for(var i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o;}
+function ensurePushSubscription(interactive){
+  if(!pushSupported()||!_session||Notification.permission!=='granted')return Promise.resolve(false);
+  return navigator.serviceWorker.register('sw.js').then(function(){return navigator.serviceWorker.ready;}).then(function(reg){
+    return reg.pushManager.getSubscription().then(function(sub){
+      return sub||_getVapid().then(function(){return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:_vapidKey()});});
+    });
+  }).then(function(sub){
+    var j=sub.toJSON();
+    return _rpc('td_push_subscribe',{p_token:_session.token,p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth}).then(function(){
+      try{localStorage.setItem('td_push_user',_session.user.id);}catch(e){}
+      return true;
+    });
+  }).catch(function(e){console.warn('push:',e);if(interactive)showToast('Nie udało się włączyć przypomnień — spróbuj ponownie');return false;});
+}
+function removePushSubscription(token){
+  if(!pushSupported())return;
+  navigator.serviceWorker.getRegistration().then(function(reg){
+    if(!reg)return;
+    return reg.pushManager.getSubscription().then(function(sub){
+      if(!sub)return;
+      var ep=sub.endpoint;
+      if(token)_rpc('td_push_unsubscribe',{p_token:token,p_endpoint:ep}).catch(function(){});
+      return sub.unsubscribe();
+    });
+  }).catch(function(){});
+  try{localStorage.removeItem('td_push_user');}catch(e){}
+}
+function setAppBadgeCount(n){try{if(navigator.setAppBadge){if(n>0)navigator.setAppBadge(n);else navigator.clearAppBadge();}}catch(e){}}
+function renderPushCard(main){
+  if(!pushSupported()||!S.currentUser)return;
+  if(Notification.permission==='granted')return;
+  try{if(localStorage.getItem('td_push_hide')==='1'&&Notification.permission==='default')return;}catch(e){}
+  var c=el('div',{class:'card push-card'});
+  if(Notification.permission==='denied'){
+    c.innerHTML='<div style="display:flex;gap:12px;align-items:center"><div style="font-size:28px">🔕</div><div style="font-size:13.5px"><b>Przypomnienia są zablokowane</b><br><span style="color:var(--lt)">Włącz powiadomienia dla tej strony w ustawieniach przeglądarki (ikona kłódki obok adresu → Powiadomienia → Zezwalaj), a potem odśwież aplikację.</span></div></div>';
+    main.appendChild(c);return;
+  }
+  var row=el('div',{style:'display:flex;gap:12px;align-items:center'});
+  row.appendChild(el('div',{style:'font-size:30px'},'🔔'));
+  row.appendChild(el('div',{style:'flex:1;font-size:13.5px'},'<b>Włącz przypomnienia o dzienniku</b><br><span style="color:var(--lt)">'+(isAdmin()?'Telefon da znać o 12:00, 15:30 i 16:30, jeśli któraś grupa nie wypełni dziennika.':'Telefon przypomni o 12:00, 15:30 i 16:30, jeśli dziennik Twojej grupy nie będzie wypełniony.')+' Przy ikonie aplikacji pojawi się znaczek.</span></div>'));
+  var col=el('div',{style:'display:flex;flex-direction:column;gap:6px;align-items:flex-end'});
+  col.appendChild(btn('Włącz','btn-p btn-sm',function(){enableSystemNotifications();}));
+  var x=el('button',{class:'btn-link',style:'font-size:12px;padding:0'},'Nie teraz');x.onclick=function(){try{localStorage.setItem('td_push_hide','1');}catch(e){}render();};
+  col.appendChild(x);row.appendChild(col);c.appendChild(row);main.appendChild(c);
+}
+if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.tab&&S&&S.currentUser){childViewId=null;currentTab=e.data.tab;if(e.data.tab==='daily')dailyDate=today();render();window.scrollTo(0,0);}});}
 function enableSystemNotifications(){
   if(!('Notification' in window)){showToast('Ta przeglądarka nie obsługuje powiadomień');return;}
   if(_isIOS()&&!_isStandalone()){showToast('Na iPhonie najpierw dodaj aplikację do ekranu początkowego, potem włącz powiadomienia');return;}
   Notification.requestPermission().then(function(p){
-    if(p==='granted'){try{localStorage.setItem(NOTIF_KEY,new Date().toISOString());}catch(e){}_sysNotify('Tęczowy Domek','Powiadomienia włączone ✓');showToast('Powiadomienia włączone');}
+    if(p==='granted'){try{localStorage.setItem(NOTIF_KEY,new Date().toISOString());}catch(e){}
+      ensurePushSubscription(true).then(function(ok){_sysNotify('Tęczowy Domek',ok?'Przypomnienia włączone ✓':'Powiadomienia włączone ✓');showToast(ok?'Przypomnienia włączone ✓':'Powiadomienia włączone');render();});}
     else showToast('Powiadomienia nie zostały włączone');
     render();
   });
@@ -4367,6 +4448,7 @@ function boot(){
   // pokaż aplikację najpóźniej po 3 s, nawet jeśli serwer jeszcze nie odpowiedział
   var t=setTimeout(function(){_bootFirstRender=null;firstRender();},3000);
   _bootFirstRender=firstRender;
+  try{var _qs=new URLSearchParams(location.search);var _tab=_qs.get('tab');if(_tab==='daily'){currentTab='daily';dailyDate=today();}if(_tab&&history.replaceState)history.replaceState(null,'',location.pathname);}catch(e){}
   if(window.supabase){connectSupabase(false);}
   else if(!_sbLoading){_bootFirstRender=null;firstRender();scheduleReconnect();}
   else updateSyncBanner();

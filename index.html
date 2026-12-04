@@ -315,6 +315,25 @@ input[type=checkbox]{width:22px!important;height:22px!important;accent-color:var
 @media(max-width:520px){.dev-diffs{grid-template-columns:1fr}}
 .dev-diff b{min-width:46px;text-align:right;white-space:nowrap}
 .push-card{background:linear-gradient(135deg,#EEF3FF,#FFF7EC);border-color:#D9E3FA}
+.urgent-btn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:none;cursor:pointer;font-family:inherit;margin-bottom:14px;padding:14px 16px;border-radius:18px;background:linear-gradient(135deg,#FFE3E8,#FFF1E6);box-shadow:0 2px 10px rgba(224,86,111,.15);color:#7A2335}
+.urgent-btn .ub-ic{font-size:28px;width:46px;height:46px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.urgent-btn b{display:block;font-size:16px}.urgent-btn .ub-s{display:block;font-size:12.5px;color:#9A4A58;font-weight:600}.urgent-btn .ub-go{margin-left:auto;font-size:22px;font-weight:900}
+.btn-urg{background:#FFE3E8;color:#B03A50;border:1px solid #F5BFC9;font-weight:800}
+.urg-kids{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.urg-kid{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--br);border-radius:14px;background:#fff;cursor:pointer;font:700 13.5px Nunito,system-ui,sans-serif;text-align:left;color:var(--txt)}
+.urg-head .ch-av{width:48px;height:48px}
+.urg-warn{margin-top:10px;background:#FFF1E6;border:1px solid #F7D2AE;border-radius:12px;padding:8px 12px;font-size:13px;font-weight:700;color:#9A5A12}
+.urg-tip{margin-top:8px;background:#F3F6FF;border-radius:12px;padding:8px 12px;font-size:13px}
+.call-row{display:flex;flex-direction:column;gap:8px}
+.call-btn{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;border-radius:14px;background:#3FB46E;color:#fff;font-weight:900;font-size:15.5px;text-decoration:none;box-shadow:0 3px 10px rgba(63,180,110,.3)}
+.call-btn span{font-weight:700;font-size:13px;opacity:.9}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{border:1.5px solid var(--br);background:#fff;border-radius:999px;padding:8px 13px;font:800 13.5px Nunito,system-ui,sans-serif;color:#4C5672;cursor:pointer}
+.chip.on{background:#5B86E5;border-color:#5B86E5;color:#fff}
+.chips-wide .chip{flex:1 1 45%;border-radius:12px;text-align:left}
+.sig-box-ro{padding:10px 12px;border-radius:12px;background:#F3F6FF;border:1px dashed #C9D7F7;font-weight:800;font-size:14px;color:#3E5FAE}
+.sig-box-ro.empty{font-weight:600;color:var(--lt);font-size:13px}
+.by-line{font-size:12px;color:var(--lt);margin-top:6px}
 </style>
 </head>
 <body>
@@ -950,6 +969,7 @@ function inp(label, val, onChange, opts){
   if(opts.max)i.setAttribute('maxlength',opts.max);
   if(opts.maxlength)i.setAttribute('maxlength',opts.maxlength);
   if(opts.readonly)i.readOnly=true;
+  if(opts.inputmode)i.setAttribute('inputmode',opts.inputmode);
   i.oninput=function(){onChange(i.value);};
   d.appendChild(i);
   return d;
@@ -1120,6 +1140,7 @@ function renderMainTab(main){
   if(currentTab==='home') renderHome(main);
   else if(currentTab==='children') renderChildren(main);
   else if(currentTab==='daily') renderDaily(main);
+  else if(currentTab==='pilny') renderUrgent(main);
   else if(currentTab==='birthdays') renderBirthdays(main);
   else if(currentTab==='photos') renderPhotoConsent(main);
   else if(currentTab==='occupancy') renderOccupancy(main);
@@ -1137,6 +1158,7 @@ function renderHome(main){
   hello.innerHTML='<div class="hello-hi">'+(hr<11?'☀️ Dzień dobry':hr<18?'🌈 Cześć':'🌙 Dobry wieczór')+', '+_esc(S.currentUser.name.split(' ')[0])+'!</div>'+
     '<div class="hello-date">'+dn+', '+new Date().getDate()+' '+MIES_D[new Date().getMonth()]+'</div>';
   main.appendChild(hello);
+  renderUrgentButton(main);
   renderInstallCard(main);
   renderPushCard(main);
   renderMyTasks(main);
@@ -1174,6 +1196,7 @@ function renderHome(main){
     (S.deadlines.diagnosis||[]).map(function(d){return Object.assign({},d,{type:'diagnosis',typeLbl:'Diagnoza obszarów'});})
   );
   const alertDeadlines=allDeadlines.filter(function(dl){
+    if(dl.closed)return false;
     if(!isAdmin()&&dl.type==='obs'&&dl.groupTarget&&dl.groupTarget!==S.currentUser.group)return false;
     return deadlineStatus(dl)!==null;
   }).sort(function(a,b){return String(a.date).localeCompare(String(b.date));});
@@ -1441,16 +1464,17 @@ function renderObsForm(main, child){
 
 // ── HEALTH TAB ────────────────────────────────────────────────────────────────
 function renderChildHealth(main, child){
-  var form={date:today(),desc:'',action:'',sig:S.currentUser.name};
+  var form={date:today(),desc:'',action:'',sig:isAdmin()?'':mySig()};
+  var ub=btn('📞 Pilny telefon do rodzica','btn-urg full',function(){startUrgent(child.id);});ub.style.marginBottom='12px';main.appendChild(ub);
   const card=el('div',{class:'card'});
   card.appendChild(el('div',{style:'font-weight:800;font-size:14px;color:var(--p);margin-bottom:12px'},'🏥 Zgłoszenie objawów chorobowych'));
   card.appendChild(inp('Data',form.date,function(v){return form.date=v;},{type:'date'}));
   card.appendChild(textarea('Opis objawów',form.desc,function(v){return form.desc=v;}));
   card.appendChild(textarea('Działania / decyzje',form.action,function(v){form.action=v;}));
-  card.appendChild(inp('Podpis',form.sig,function(v){form.sig=v;}));
+  card.appendChild(sigControl('Podpis',form.sig,child.group,function(v){form.sig=v;}));
   card.appendChild(btn('💾 Dodaj wpis','btn-p',function(){
     if(!form.desc)return;
-    const entry=Object.assign({},form,{id:uid()});
+    const entry=Object.assign({},form,{id:uid()});_stampBy(entry);
     setLog("healthLog",child.id,[entry].concat(S.healthLog[child.id]||[]));
     logChange('Wpis zdrowotny: '+child.name);
     showToast('Wpis zapisany');render();
@@ -1461,7 +1485,8 @@ function renderChildHealth(main, child){
   log.forEach(function(e){
     const wrap=el('div',{style:'position:relative;margin-bottom:8px'});
     const d=el('div',{class:'log-entry',style:'margin-bottom:0'});
-    d.innerHTML='<div class="le-date">'+e.date+' · '+e.sig+'</div><div class="le-desc">'+e.desc+'</div>'+(e.action?'<div class="le-act">→ '+e.action+'</div>':'');
+    d.innerHTML='<div class="le-date">'+_fmtDatePL(e.date)+(e.time?', '+e.time:'')+' · '+_esc(e.sig||'')+'</div><div class="le-desc">'+_esc(e.desc)+'</div>'+(e.action?'<div class="le-act">→ '+_esc(e.action)+'</div>':'')+_byLine(e);
+    if(e.type==='telefon'){d.style.borderLeftColor='#E0566F';var pr=btn('🖨️ Drukuj zgłoszenie','btn-pr',function(){printUrgent(child,e);});pr.style.marginTop='6px';d.appendChild(pr);}
     const db=el('button',{style:'position:absolute;top:8px;right:8px;background:#FFF0F2;border:1px solid var(--r);color:var(--r);border-radius:6px;padding:3px 7px;font-size:11px;font-weight:700;cursor:pointer'},'🗑️');
     db.onclick=function(){confirmDelete('Usunąć ten wpis?',function(){setLog("healthLog",child.id,(S.healthLog[child.id]||[]).filter(function(x){return x.id!==e.id;}));showToast('Wpis usunięty');render();});};
     wrap.appendChild(d);wrap.appendChild(db);main.appendChild(wrap);
@@ -1470,16 +1495,16 @@ function renderChildHealth(main, child){
 
 // ── BEHAVIOR TABR TAB ──────────────────────────────────────────────────────────────
 function renderChildBehavior(main, child){
-  var form={date:today(),desc:'',reaction:'',sig:S.currentUser.name};
+  var form={date:today(),desc:'',reaction:'',sig:isAdmin()?'':mySig()};
   const card=el('div',{class:'card'});
   card.appendChild(el('div',{style:'font-weight:800;font-size:14px;color:var(--p);margin-bottom:12px'},'⚡ Zgłoszenie zachowania trudnego'));
   card.appendChild(inp('Data',form.date,function(v){return form.date=v;},{type:'date'}));
   card.appendChild(textarea('Opis zachowania',form.desc,function(v){return form.desc=v;}));
   card.appendChild(textarea('Reakcja / działanie',form.reaction,function(v){form.reaction=v;}));
-  card.appendChild(inp('Podpis',form.sig,function(v){form.sig=v;}));
+  card.appendChild(sigControl('Podpis',form.sig,child.group,function(v){form.sig=v;}));
   card.appendChild(btn('💾 Dodaj wpis','btn-p',function(){
     if(!form.desc)return;
-    const entry=Object.assign({},form,{id:uid()});
+    const entry=Object.assign({},form,{id:uid()});_stampBy(entry);
     setLog("behaviorLog",child.id,[entry].concat(S.behaviorLog[child.id]||[]));
     logChange('Wpis zachowania: '+child.name);
     showToast('Wpis zapisany');render();
@@ -1714,17 +1739,20 @@ function renderDaily(main){
     const lbl=el('label',{});
     const cb=el('input',{type:'checkbox'});
     cb.checked=entry.done;
-    cb.onchange=function(){log.entries[i].done=cb.checked;saveLog();};
+    var sigHolder=el('div',{});
+    function touch(){var e=log.entries[i];var changed=false;if(!isAdmin()&&e.sig!==mySig()){e.sig=mySig();changed=true;}_stampBy(e);if(changed)drawSig();byEl.innerHTML=_byLine(e);}
+    function drawSig(){sigHolder.innerHTML='';sigHolder.appendChild(sigControl('',log.entries[i].sig||'',grp,function(v){log.entries[i].sig=v;_stampBy(log.entries[i]);saveLog();drawSig();byEl.innerHTML=_byLine(log.entries[i]);}));}
+    cb.onchange=function(){log.entries[i].done=cb.checked;touch();saveLog();};
     lbl.appendChild(cb);
     lbl.appendChild(el('span',{},' '+entry.time+' — '+entry.type));
     wrap.appendChild(lbl);
     const di2=el('input',{class:'fi',placeholder:'Temat zajęć',value:entry.desc||''});
-    di2.oninput=function(){log.entries[i].desc=di2.value;saveLog();};
+    di2.oninput=function(){log.entries[i].desc=di2.value;touch();saveLog();};
     di2.style.marginBottom='6px';
     wrap.appendChild(di2);
-    const si=el('input',{class:'fi',placeholder:'Podpis opiekuna',value:entry.sig||'',list:'sig-list',autocomplete:'off',autocapitalize:'words'});
-    si.oninput=function(){log.entries[i].sig=si.value;saveLog();};
-    wrap.appendChild(si);
+    var byEl=el('div',{});byEl.innerHTML=_byLine(entry);
+    drawSig();
+    wrap.appendChild(sigHolder);wrap.appendChild(byEl);
     actCard.appendChild(wrap);
   });
   (function(){var dl=document.getElementById('sig-list');if(!dl){dl=document.createElement('datalist');dl.id='sig-list';document.body.appendChild(dl);}
@@ -1738,7 +1766,7 @@ function renderDaily(main){
     const lb=el('label',{});
     const cb=el('input',{type:'checkbox'});
     cb.checked=log[field]&&log[field].done;
-    cb.onchange=function(){log[field].done=cb.checked;saveLog();};
+    cb.onchange=function(){log[field].done=cb.checked;_stampBy(log[field]);saveLog();};
     lb.appendChild(cb);lb.appendChild(el('span',{},' '+lbl));
     wrap.appendChild(lb);
     const row=el('div',{class:'row2'});
@@ -1754,8 +1782,10 @@ function renderDaily(main){
   sumCard.appendChild(el('div',{style:'font-weight:800;font-size:14px;margin-bottom:12px'},'📝 Podsumowanie dnia'));
   sumCard.appendChild(textarea('',log.summary||'',function(v){log.summary=v;saveLog();}));
   const sr=el('div',{class:'row2'});
-  sr.appendChild(inp('Podpis rano',log.sigAM||'',function(v){log.sigAM=v;saveLog();}));
-  sr.appendChild(inp('Podpis popołudnie',log.sigPM||'',function(v){log.sigPM=v;saveLog();}));
+  var sA=el('div',{style:'flex:1'}),sP=el('div',{style:'flex:1'});
+  sA.appendChild(sigControl('Podpis rano',log.sigAM||'',grp,function(v){log.sigAM=v;log.sigAMBy={name:S.currentUser.name,at:new Date().toISOString()};saveLog();}));
+  sP.appendChild(sigControl('Podpis popołudnie',log.sigPM||'',grp,function(v){log.sigPM=v;log.sigPMBy={name:S.currentUser.name,at:new Date().toISOString()};saveLog();}));
+  sr.appendChild(sA);sr.appendChild(sP);
   sumCard.appendChild(sr);
   main.appendChild(sumCard);
   main.appendChild(btn('💾 Zapisz dziennik','btn-p full',function(){saveLog();flushSave();logChange('Dziennik: '+dailyDate+' '+grp);showToast('Dziennik zapisany ✓');}));
@@ -2380,7 +2410,7 @@ function _formDue(type,emp){
   if(!Array.isArray(list))list=[];
   var res=null;
   dls.forEach(function(dl){
-    if(!dl.date)return;
+    if(!dl.date||dl.closed)return;
     var days=_daysTo(dl.date);
     if(days>30||days<-60)return;       // tylko terminy bliskie lub niedawno minione
     var from=new Date(String(dl.date).slice(0,10));from.setDate(from.getDate()-60);
@@ -2393,11 +2423,17 @@ function _formDue(type,emp){
 }
 function _childrenOfGroup(grp){return (S.children||[]).filter(function(c){return c.group===grp;});}
 function _obsPending(children){
+  // obserwacje liczą się tylko względem otwartego terminu obserwacji (zamknięte terminy = wszystko zrobione)
+  var dls=((S.deadlines&&S.deadlines.obs)||[]).filter(function(dl){if(!dl.date||dl.closed)return false;var d=_daysTo(dl.date);return d<=30&&d>=-60;});
+  if(!dls.length)return [];
   return children.filter(function(c){
-    var o=_latestEntry(S.observations[c.id]);
-    return !o||(new Date()-new Date(o.date))>1000*60*60*24*60;
+    var dl=dls.filter(function(x){return !x.groupTarget||x.groupTarget==='all'||x.groupTarget===c.group;}).sort(function(a,b){return String(a.date).localeCompare(String(b.date));})[0];
+    if(!dl)return false;
+    var from=new Date(String(dl.date).slice(0,10));from.setDate(from.getDate()-60);var fromStr=from.toISOString().slice(0,10);
+    return !(S.observations[c.id]||[]).some(function(o){return String(o.date||'')>=fromStr;});
   });
 }
+
 // Kalendarz dni wolnych Tęczowego Domku
 function _tdEaster(y){var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(Date.UTC(y,mo-1,da));}
 function _tdIso(dt){return dt.toISOString().slice(0,10);}
@@ -3168,6 +3204,143 @@ function renderDevChart(main,child){
   main.appendChild(card);
 }
 
+// ── PODPISY OPIEKUNÓW ─────────────────────────────────────────────────────────
+function userSig(u){return u?((u.sig&&String(u.sig).trim())||u.name):'';}
+function mySig(){var me=S.currentUser&&(S.users||[]).find(function(u){return u.id===S.currentUser.id;});return userSig(me||S.currentUser);}
+function _nowHM(){var d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+function _stampBy(obj){obj.by={id:S.currentUser.id,name:S.currentUser.name,admin:isAdmin(),at:new Date().toISOString()};}
+function _byLine(obj){
+  if(!obj||!obj.by)return '';
+  var t=new Date(obj.by.at);var hm=isNaN(t)?'':String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');
+  return '<div class="by-line">✍️ Wpisała: <b>'+_esc(obj.by.name)+'</b>'+(obj.by.admin?' (dyrektor)':'')+(hm?' · '+hm:'')+'</div>';
+}
+// pole podpisu: opiekunka — podpis wstawia się sam; dyrektor — lista do wyboru
+function sigControl(label,value,grp,onSet){
+  var wrap=el('div',{class:'sig-ctl'});
+  if(label)wrap.appendChild(el('div',{class:'fl'},label));
+  if(isAdmin()){
+    var sel=el('select',{class:'fs'});
+    var staff=(S.users||[]).filter(function(u){return u.role==='opiekun';}).sort(function(a,b){return ((a.group===grp)?0:1)-((b.group===grp)?0:1)||userSig(a).localeCompare(userSig(b),'pl');});
+    var opts=[['','— wybierz opiekunkę —']].concat(staff.map(function(u){return [userSig(u),userSig(u)+(u.group&&u.group!==grp?' ('+u.group+')':'')];}));
+    if(value&&!opts.some(function(o){return o[0]===value;}))opts.push([value,value+' (wcześniejszy wpis)']);
+    opts.forEach(function(o){var op=document.createElement('option');op.value=o[0];op.textContent=o[1];if(o[0]===(value||''))op.selected=true;sel.appendChild(op);});
+    sel.onchange=function(){onSet(sel.value);};
+    wrap.appendChild(sel);
+  }else{
+    var box=el('div',{class:'sig-box-ro'+(value?'':' empty')});
+    box.innerHTML=value?('✍️ '+_esc(value)):'Podpis wstawi się sam, gdy uzupełnisz ten wpis';
+    wrap.appendChild(box);
+    if(value!==mySig()){
+      var b=el('button',{class:'btn-link',style:'font-size:12.5px;padding:4px 0 0'},'✍️ Podpisz jako '+_esc(mySig()));
+      b.onclick=function(){onSet(mySig());render();};
+      wrap.appendChild(b);
+    }
+  }
+  return wrap;
+}
+
+// ── PILNY TELEFON DO RODZICA ──────────────────────────────────────────────────
+var URG_SYMPTOMS=['Gorączka','Wymioty','Biegunka','Wysypka','Kaszel','Katar','Ból brzucha','Ból ucha','Zaczerwienione oczy','Osłabienie / apatia','Płaczliwość','Brak apetytu','Uraz','Inne'];
+var URG_OUTCOMES=[['odbior','Rodzic odbierze dziecko'],['obserwacja','Rodzic prosi o dalszą obserwację'],['brak','Nie udało się skontaktować'],['pogotowie','Wezwano pomoc medyczną (112)']];
+var _urg=null;
+function startUrgent(childId){
+  _urg={childId:childId||null,symptoms:[],temp:'',tempTime:_nowHM(),since:'',called:'',answered:'',outcome:'',pickupTime:'',notes:'',callTime:_nowHM()};
+  childViewId=null;currentTab='pilny';render();window.scrollTo(0,0);
+}
+function renderUrgentButton(main){
+  var b=el('button',{class:'urgent-btn'});
+  b.innerHTML='<span class="ub-ic">📞</span><span><b>Pilny telefon do rodzica</b><span class="ub-s">Objawy choroby — zadzwoń i od razu zapisz zgłoszenie</span></span><span class="ub-go">›</span>';
+  b.onclick=function(){startUrgent(null);};
+  main.appendChild(b);
+}
+function _telLink(num,label){
+  var n=String(num||'').replace(/[^\d+]/g,'');if(!n)return null;
+  if(n.length===11&&n.indexOf('48')===0)n='+'+n;
+  var a=el('a',{class:'call-btn',href:'tel:'+n},'📞 '+_esc(label)+'<span>'+_esc(num)+'</span>');
+  return a;
+}
+function renderUrgent(main){
+  if(!_urg)_urg={childId:null,symptoms:[],temp:'',tempTime:_nowHM(),since:'',called:'',answered:'',outcome:'',pickupTime:'',notes:'',callTime:_nowHM()};
+  var back=el('button',{class:'back-btn'},'← Wróć');back.onclick=function(){_urg=null;currentTab='home';render();};main.appendChild(back);
+  main.appendChild(el('div',{class:'section-title'},'📞 Pilny telefon do rodzica'));
+  var kids=visibleChildren().slice().sort(function(a,b){return a.name.localeCompare(b.name,'pl');});
+  var child=_urg.childId&&(S.children||[]).find(function(c){return c.id===_urg.childId;});
+  if(!child){
+    var c0=el('div',{class:'card'});
+    c0.appendChild(el('div',{class:'card-h'},'1. Którego dziecka dotyczy?'));
+    var grid=el('div',{class:'urg-kids'});
+    kids.forEach(function(k){var b=el('button',{class:'urg-kid'},'<span class="ch-av" style="background:'+childColor(k.id)+';width:34px;height:34px;font-size:13px">'+initials(k.name)+'</span><span>'+_esc(k.name)+'</span>');b.onclick=function(){_urg.childId=k.id;render();window.scrollTo(0,0);};grid.appendChild(b);});
+    c0.appendChild(grid);main.appendChild(c0);return;
+  }
+  // nagłówek dziecka + ważne informacje
+  var hc=el('div',{class:'card urg-head'});
+  hc.innerHTML='<div style="display:flex;align-items:center;gap:12px"><span class="ch-av" style="background:'+childColor(child.id)+'">'+initials(child.name)+'</span><div style="flex:1"><div style="font-weight:900;font-size:17px">'+_esc(child.name)+'</div><div class="muted">'+_esc(getAge(child.dob))+' · '+_esc(child.group||'')+'</div></div></div>'+
+    ((child.allergies||child.chronicDiseases||child.permanentMeds)?'<div class="urg-warn">⚠️ '+[child.allergies?'Alergie: '+_esc(child.allergies):'',child.chronicDiseases?'Choroby przewlekłe: '+_esc(child.chronicDiseases):'',child.permanentMeds?'Leki: '+_esc(child.permanentMeds):''].filter(Boolean).join(' · ')+'</div>':'');
+  var chg=el('button',{class:'btn-link',style:'font-size:13px'},'Zmień dziecko');chg.onclick=function(){_urg.childId=null;render();};hc.appendChild(chg);
+  main.appendChild(hc);
+  // telefony
+  var pc=el('div',{class:'card'});
+  pc.appendChild(el('div',{class:'card-h'},'2. Zadzwoń'));
+  var calls=el('div',{class:'call-row'});
+  var m=_telLink(child.motherPhone,'Mama'+(child.motherName?' — '+child.motherName:'')),t=_telLink(child.fatherPhone,'Tata'+(child.fatherName?' — '+child.fatherName:''));
+  if(m)calls.appendChild(m);if(t)calls.appendChild(t);
+  if(!m&&!t)calls.appendChild(el('div',{class:'muted'},'Brak numerów telefonu w karcie dziecka — uzupełnij je w zakładce Karta.'));
+  pc.appendChild(calls);
+  pc.appendChild(el('div',{class:'fl',style:'margin-top:12px'},'Do kogo dzwoniłaś?'));
+  pc.appendChild(_chips([['mama','Mama'],['tata','Tata'],['inna','Inna osoba upoważniona']],_urg.called,function(v){_urg.called=v;}));
+  pc.appendChild(el('div',{class:'fl',style:'margin-top:10px'},'Czy rodzic odebrał?'));
+  pc.appendChild(_chips([['tak','Tak'],['nie','Nie odebrał']],_urg.answered,function(v){_urg.answered=v;if(v==='nie'&&!_urg.outcome)_urg.outcome='brak';render();}));
+  if(_urg.answered==='nie')pc.appendChild(el('div',{class:'urg-tip'},'💡 Spróbuj zadzwonić do drugiego rodzica lub osoby upoważnionej. Zapisz zgłoszenie — możesz dodać kolejną próbę później.'));
+  main.appendChild(pc);
+  // objawy
+  var sc=el('div',{class:'card'});
+  sc.appendChild(el('div',{class:'card-h'},'3. Objawy'));
+  var sy=el('div',{class:'chips'});
+  URG_SYMPTOMS.forEach(function(s){var on=_urg.symptoms.indexOf(s)!==-1;var b=el('button',{class:'chip'+(on?' on':'')},s);b.onclick=function(){var i=_urg.symptoms.indexOf(s);if(i===-1)_urg.symptoms.push(s);else _urg.symptoms.splice(i,1);b.classList.toggle('on');};sy.appendChild(b);});
+  sc.appendChild(sy);
+  var r=el('div',{class:'row2',style:'margin-top:10px'});
+  r.appendChild(inp('Temperatura (°C)',_urg.temp,function(v){_urg.temp=v;},{placeholder:'np. 38,2',inputmode:'decimal'}));
+  r.appendChild(inp('Godzina pomiaru',_urg.tempTime,function(v){_urg.tempTime=v;},{type:'time'}));
+  sc.appendChild(r);
+  sc.appendChild(inp('Od kiedy objawy (godzina)',_urg.since,function(v){_urg.since=v;},{type:'time'}));
+  main.appendChild(sc);
+  // ustalenia
+  var oc=el('div',{class:'card'});
+  oc.appendChild(el('div',{class:'card-h'},'4. Ustalenia'));
+  oc.appendChild(_chips(URG_OUTCOMES,_urg.outcome,function(v){_urg.outcome=v;render();},true));
+  if(_urg.outcome==='odbior')oc.appendChild(inp('O której rodzic odbierze dziecko?',_urg.pickupTime,function(v){_urg.pickupTime=v;},{type:'time'}));
+  oc.appendChild(textarea('Uwagi (co powiedział rodzic, co zrobiono)',_urg.notes,function(v){_urg.notes=v;}));
+  oc.appendChild(el('div',{class:'muted',style:'margin-top:6px'},'Telefon o '+_urg.callTime+' · zgłasza: <b>'+_esc(mySig())+'</b>'));
+  main.appendChild(oc);
+  var save=btn('💾 Zapisz zgłoszenie','btn-p full',function(){
+    if(!_urg.symptoms.length&&!_urg.notes){showToast('Zaznacz objawy lub opisz sytuację w uwagach');return;}
+    var outL=(URG_OUTCOMES.find(function(o){return o[0]===_urg.outcome;})||[,''])[1];
+    var calledL={mama:'mama',tata:'tata',inna:'osoba upoważniona'}[_urg.called]||'';
+    var desc='📞 Pilny telefon — '+(_urg.symptoms.join(', ')||'objawy')+(_urg.temp?' · temp. '+_urg.temp+'°C ('+_urg.tempTime+')':'')+(_urg.since?' · od '+_urg.since:'');
+    var action=(calledL?'Telefon do: '+calledL+(_urg.answered==='nie'?' (nie odebrał)':_urg.answered==='tak'?' (odebrał)':'')+'. ':'')+(outL?outL+(_urg.outcome==='odbior'&&_urg.pickupTime?' o '+_urg.pickupTime:'')+'. ':'')+(_urg.notes||'');
+    var entry={id:uid(),type:'telefon',date:today(),time:_urg.callTime,symptoms:_urg.symptoms.slice(),temp:_urg.temp,tempTime:_urg.tempTime,since:_urg.since,called:_urg.called,answered:_urg.answered,outcome:_urg.outcome,pickupTime:_urg.pickupTime,notes:_urg.notes,desc:desc,action:action.trim(),sig:mySig()};
+    _stampBy(entry);
+    setLog('healthLog',child.id,[entry].concat(S.healthLog[child.id]||[]));
+    logChange('Pilny telefon: '+child.name+' — '+(_urg.symptoms.join(', ')||'objawy')+(outL?' → '+outL:''));
+    flushSave();
+    showToast('Zgłoszenie zapisane ✓');
+    var cid=child.id;_urg=null;childViewId=cid;childTab='health';currentTab='children';render();window.scrollTo(0,0);
+  });
+  save.style.marginBottom='12px';main.appendChild(save);
+}
+function _chips(opts,val,onSet,wide){
+  var w=el('div',{class:'chips'+(wide?' chips-wide':'')});
+  opts.forEach(function(o){var b=el('button',{class:'chip'+(val===o[0]?' on':'')},o[1]);b.onclick=function(){w.querySelectorAll('.chip').forEach(function(x){x.classList.remove('on');});b.classList.add('on');onSet(o[0]);};w.appendChild(b);});
+  return w;
+}
+function printUrgent(child,e){
+  printDoc('Zgłoszenie objawów — '+child.name,
+    '<h1>Zgłoszenie objawów chorobowych — telefon do rodzica</h1><h2>'+_esc(child.name)+' | '+_esc(child.group||'')+' | '+_fmtDatePL(e.date)+', godz. '+_esc(e.time||'')+'</h2>'+
+    '<div class="fl">Objawy</div><div class="fta">'+_esc((e.symptoms||[]).join(', ')||'—')+(e.temp?'<br>Temperatura: '+_esc(e.temp)+'°C (pomiar '+_esc(e.tempTime||'')+')':'')+(e.since?'<br>Objawy od: '+_esc(e.since):'')+'</div>'+
+    '<div class="fl">Kontakt z rodzicem i ustalenia</div><div class="fta">'+_esc(e.action||'—')+'</div>'+
+    '<div class="sig-row"><div class="sig-box">Zgłaszająca: '+_esc(e.sig||'')+'</div><div class="sig-box">Podpis dyrektora</div></div>');
+}
+
 // ── KOPIE ZAPASOWE ────────────────────────────────────────────────────────────
 // Kopie trzymane są na serwerze w tej samej tabeli, w osobnych wierszach:
 //  kopia_auto_01 … kopia_auto_31  – automatyczna kopia raz dziennie (dzień miesiąca → ok. 30 dni historii)
@@ -3469,7 +3642,7 @@ function renderAdminUsers(main){
     const row=el('div',{style:'display:flex;align-items:center;gap:12px'});
     row.appendChild(el('div',{class:'avatar'},u.name[0]));
     const info=el('div',{style:'flex:1'});
-    info.innerHTML='<div style="font-weight:800">'+u.name+'</div><div style="font-size:12px;color:var(--lt)">'+(u.role==='admin'?'Dyrektor':'Opiekun · '+u.group)+' · PIN: ••••</div>';
+    info.innerHTML='<div style="font-weight:800">'+u.name+'</div><div style="font-size:12px;color:var(--lt)">'+(u.role==='admin'?'Dyrektor':'Opiekun · '+u.group)+' · PIN: ••••</div>'+(u.role!=='admin'?'<div style="font-size:12.5px;margin-top:2px">✍️ Podpis: <b>'+_esc(userSig(u))+'</b>'+(u.sig?'':' <span style="color:var(--a)">(ustaw imię i nazwisko)</span>')+'</div>':'');
     row.appendChild(info);
     if(u.role!=='admin'){
       const pinBtn=el('button',{style:'background:#EEF4FF;border:1px solid var(--p);color:var(--p);border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer'},'🔑 PIN');
@@ -3485,6 +3658,14 @@ function renderAdminUsers(main){
       };
       const db=el('button',{style:'background:#FFF0F2;border:1px solid var(--r);color:var(--r);border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer'},'🗑️');
       db.onclick=function(){confirmDeleteTarget={type:'user',id:u.id,name:u.name};render();};
+      const sgBtn=el('button',{style:'background:#FFF7EC;border:1px solid #F3C98B;color:#B26B12;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer'},'✍️ Podpis');
+      sgBtn.onclick=function(){
+        var v=prompt('Podpis dla '+u.name+' (imię i nazwisko, np. Weronika Wyszomirska):',u.sig||u.name);
+        if(v===null)return;v=v.trim();if(!v)return;
+        setState({users:S.users.map(function(x){return x.id===u.id?Object.assign({},x,{sig:v}):x;})});
+        logChange('Ustawiono podpis: '+u.name+' → '+v);showToast('Podpis zapisany');render();
+      };
+      row.appendChild(sgBtn);
       row.appendChild(pinBtn);
       row.appendChild(db);
     }else if(S.currentUser&&u.id===S.currentUser.id){
@@ -4118,7 +4299,10 @@ function renderAdminTerminy(main){
     lc.appendChild(el('div',{style:'font-weight:800;font-size:13px;margin-bottom:10px'},type.label));
     list.forEach(function(dl,i){
       var row=el('div',{style:'display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--br)'});
-      row.innerHTML='<div><div style="font-size:13px;font-weight:700">'+dl.label+'</div><div style="font-size:11px;color:var(--lt)">'+dl.date+'</div></div>';
+      row.innerHTML='<div style="flex:1"><div style="font-size:13px;font-weight:700'+(dl.closed?';color:var(--lt);text-decoration:line-through':'')+'">'+_esc(dl.label)+'</div><div style="font-size:11px;color:var(--lt)">'+_fmtDatePL(dl.date)+(dl.closed?' · ✅ zakończony':'')+'</div></div>';
+      var cl=el('button',{style:'background:'+(dl.closed?'#fff':'#EAF7EF')+';border:1px solid var(--g);color:#2E9E5B;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;margin-right:6px'},dl.closed?'↩️ Otwórz':'✅ Zakończ');
+      cl.onclick=function(){var nd=Object.assign({},S.deadlines||{});nd[type.key]=(nd[type.key]||[]).map(function(x,j){return j===i?Object.assign({},x,{closed:!dl.closed}):x;});setState({deadlines:nd});logChange((dl.closed?'Otwarto':'Zakończono')+' termin: '+dl.label);render();};
+      row.appendChild(cl);
       var db=el('button',{style:'background:#FFF0F2;border:1px solid var(--r);color:var(--r);border-radius:8px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer'},'🗑️');
       db.onclick=function(){confirmDelete('Usunąć termin?',function(){
         var nd=Object.assign({},S.deadlines||{});

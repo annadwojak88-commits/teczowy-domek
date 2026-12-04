@@ -4163,9 +4163,10 @@ function renderTerminy(main){
     main.appendChild(el('div',{class:'card'},'Brak zaplanowanych terminów.'));
     if(isAdmin())renderAdminTerminy(main);return;
   }
-  var overdue=[],soon=[],upcoming=[],future=[];
+  var overdue=[],soon=[],upcoming=[],future=[],done=[];
   allDl.forEach(function(dl){
     if(!dl.date)return;
+    if(dl.closed){done.push(dl);return;}
     var diff=Math.ceil((new Date(dl.date)-now)/86400000);
     if(diff<0)overdue.push(dl);else if(diff<=7)soon.push(dl);else if(diff<=30)upcoming.push(dl);else future.push(dl);
   });
@@ -4175,10 +4176,10 @@ function renderTerminy(main){
     card.appendChild(el('div',{style:'font-weight:800;font-size:13px;color:'+color+';margin-bottom:10px'},icon+' '+label));
     list.forEach(function(dl){
       var diff=Math.ceil((new Date(dl.date)-now)/86400000);
-      var txt=diff<0?'Przekroczono o '+Math.abs(diff)+' dni':diff===0?'Dziś!':'Za '+diff+' dni';
+      var txt=dl.closed?'✅ Zakończony':diff<0?'Przekroczono o '+Math.abs(diff)+' dni':diff===0?'Dziś!':'Za '+diff+' dni';
       var row=el('div',{style:'display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--br)'});
       row.innerHTML='<div><div style="font-weight:700;font-size:13px">'+dl.label+'</div><div style="font-size:11px;color:var(--lt)">'+dl.typeLbl+'</div></div>'+
-        '<div style="text-align:right"><div style="font-weight:800;font-size:12px;color:'+color+'">'+txt+'</div><div style="font-size:11px;color:var(--lt)">'+dl.date+'</div></div>';
+        '<div style="text-align:right"><div style="font-weight:800;font-size:12px;color:'+color+'">'+txt+'</div><div style="font-size:11px;color:var(--lt)">'+_fmtDatePL(dl.date)+(dl.yearly?' · 🔁':'')+'</div></div>';
       card.appendChild(row);
     });
     main.appendChild(card);
@@ -4187,6 +4188,7 @@ function renderTerminy(main){
   renderBucket(soon,'Wkrótce (7 dni)','var(--a)','🟡');
   renderBucket(upcoming,'W tym miesiącu','var(--p)','🔵');
   renderBucket(future,'Przyszłe','var(--lt)','⚪');
+  renderBucket(done,'Zakończone (następny termin za rok)','var(--g)','✅');
   if(isAdmin())renderAdminTerminy(main);
 }
 function renderAdminKadry(main){

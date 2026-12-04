@@ -1464,34 +1464,46 @@ function renderObsForm(main, child){
 }
 
 // ── HEALTH TAB ────────────────────────────────────────────────────────────────
+var _symFormChild=null;
 function renderChildHealth(main, child){
   var form={date:today(),desc:'',action:'',sig:isAdmin()?'':mySig()};
   var qb=el('div',{class:'qa-grid',style:'margin-bottom:12px'});
-  var ub=btn('📞 Pilny telefon','btn-urg',function(){startUrgent(child.id);});
-  var ib=btn('💬 Informacja przy odbiorze','btn-info',function(){_infoForm={date:today(),time:_nowHM(),who:'',topics:[],desc:'',reply:'',ack:false,sig:isAdmin()?'':mySig(),childId:child.id};render();});
-  qb.appendChild(ub);qb.appendChild(ib);main.appendChild(qb);
+  var sb=btn('🤒 Zgłoszenie objawów chorobowych','btn-urg',function(){_infoForm=null;_symFormChild=(_symFormChild===child.id?null:child.id);render();});
+  var ib=btn('💬 Informacja przy odbiorze','btn-info',function(){_symFormChild=null;_infoForm={date:today(),time:_nowHM(),who:'',topics:[],desc:'',reply:'',ack:false,sig:isAdmin()?'':mySig(),childId:child.id};render();});
+  qb.appendChild(sb);qb.appendChild(ib);main.appendChild(qb);
   if(_infoForm&&_infoForm.childId===child.id){renderParentInfoForm(main,child);}
-  const card=el('div',{class:'card'});
-  card.appendChild(el('div',{style:'font-weight:800;font-size:14px;color:var(--p);margin-bottom:12px'},'🏥 Zgłoszenie objawów chorobowych'));
+  const card=el('div',{class:'card',style:'border:2px solid #F3B6C0'});
+  card.appendChild(el('div',{style:'font-weight:800;font-size:14px;color:var(--p);margin-bottom:12px'},'🤒 Zgłoszenie objawów chorobowych'));
   card.appendChild(inp('Data',form.date,function(v){return form.date=v;},{type:'date'}));
   card.appendChild(textarea('Opis objawów',form.desc,function(v){return form.desc=v;}));
   card.appendChild(textarea('Działania / decyzje',form.action,function(v){form.action=v;}));
   card.appendChild(sigControl('Podpis',form.sig,child.group,function(v){form.sig=v;}));
-  card.appendChild(btn('💾 Dodaj wpis','btn-p',function(){
-    if(!form.desc)return;
-    const entry=Object.assign({},form,{id:uid()});_stampBy(entry);
+  var row=el('div',{class:'btn-row'});
+  row.appendChild(btn('💾 Zapisz zgłoszenie','btn-p',function(){
+    if(!form.desc.trim()){showToast('Opisz objawy');return;}
+    const entry=Object.assign({},form,{id:uid(),type:'objawy'});_stampBy(entry);
     setLog("healthLog",child.id,[entry].concat(S.healthLog[child.id]||[]));
-    logChange('Wpis zdrowotny: '+child.name);
-    showToast('Wpis zapisany');render();
+    logChange('Zgłoszenie objawów chorobowych: '+child.name);
+    _symFormChild=null;showToast('Zgłoszenie zapisane ✓');render();
   }));
+  row.appendChild(btn('Anuluj','btn-o',function(){_symFormChild=null;render();}));
+  card.appendChild(row);
+  if(_symFormChild!==child.id){
+    const log0=S.healthLog[child.id]||[];
+    if(!log0.length){main.appendChild(el('div',{class:'empty'},'<div class="empty-icon">✅</div><div>Brak wpisów zdrowotnych</div>'));return;}
+    _renderHealthList(main,child,log0);return;
+  }
   main.appendChild(card);
   const log=S.healthLog[child.id]||[];
-  if(!log.length){main.appendChild(el('div',{class:'empty'},'<div class="empty-icon">✅</div><div>Brak wpisów zdrowotnych</div>'));return;}
+  if(log.length)_renderHealthList(main,child,log);
+}
+function _renderHealthList(main,child,log){
   log.forEach(function(e){
     const wrap=el('div',{style:'position:relative;margin-bottom:8px'});
     const d=el('div',{class:'log-entry',style:'margin-bottom:0'});
     d.innerHTML='<div class="le-date">'+_fmtDatePL(e.date)+(e.time?', '+e.time:'')+' · '+_esc(e.sig||'')+'</div><div class="le-desc">'+_esc(e.desc)+'</div>'+(e.action?'<div class="le-act">→ '+_esc(e.action)+'</div>':'')+_byLine(e);
     if(e.type==='info_odbior'){d.style.borderLeftColor='#3FB46E';}
+    if(e.type==='objawy'){d.style.borderLeftColor='#F08A9B';}
     if(e.type==='telefon'){d.style.borderLeftColor='#E0566F';var pr=btn('🖨️ Drukuj zgłoszenie','btn-pr',function(){printUrgent(child,e);});pr.style.marginTop='6px';d.appendChild(pr);}
     const db=el('button',{style:'position:absolute;top:8px;right:8px;background:#FFF0F2;border:1px solid var(--r);color:var(--r);border-radius:6px;padding:3px 7px;font-size:11px;font-weight:700;cursor:pointer'},'🗑️');
     db.onclick=function(){confirmDelete('Usunąć ten wpis?',function(){setLog("healthLog",child.id,(S.healthLog[child.id]||[]).filter(function(x){return x.id!==e.id;}));showToast('Wpis usunięty');render();});};

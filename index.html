@@ -1469,9 +1469,6 @@ function renderObsForm(main, child){
 var _symFormChild=null;
 function renderChildHealth(main, child){
   var form={date:today(),desc:'',action:'',sig:isAdmin()?'':mySig()};
-  var qb=el('div',{class:'qa-grid',style:'margin-bottom:12px'});
-  var sb=btn('🤒 Zgłoszenie objawów chorobowych','btn-urg',function(){_infoForm=null;_symFormChild=(_symFormChild===child.id?null:child.id);render();});
-  sb.style.gridColumn='1 / -1';qb.appendChild(sb);main.appendChild(qb);
   const card=el('div',{class:'card',style:'border:2px solid #F3B6C0'});
   card.appendChild(el('div',{style:'font-weight:800;font-size:14px;color:var(--p);margin-bottom:12px'},'🤒 Zgłoszenie objawów chorobowych'));
   card.appendChild(inp('Data',form.date,function(v){return form.date=v;},{type:'date'}));
@@ -1486,16 +1483,11 @@ function renderChildHealth(main, child){
     logChange('Zgłoszenie objawów chorobowych: '+child.name);
     _symFormChild=null;showToast('Zgłoszenie zapisane ✓');render();
   }));
-  row.appendChild(btn('Anuluj','btn-o',function(){_symFormChild=null;render();}));
   card.appendChild(row);
-  if(_symFormChild!==child.id){
-    const log0=S.healthLog[child.id]||[];
-    if(!log0.length){main.appendChild(el('div',{class:'empty'},'<div class="empty-icon">✅</div><div>Brak wpisów zdrowotnych</div>'));return;}
-    _renderHealthList(main,child,log0);return;
-  }
   main.appendChild(card);
   const log=S.healthLog[child.id]||[];
-  if(log.length)_renderHealthList(main,child,log);
+  if(!log.length){main.appendChild(el('div',{class:'empty'},'<div class="empty-icon">✅</div><div>Brak wpisów zdrowotnych</div>'));return;}
+  _renderHealthList(main,child,log);
 }
 function _renderHealthList(main,child,log){
   log.forEach(function(e){
@@ -3836,11 +3828,6 @@ function renderAdminLog(main){
 // ── PICKUP NOTIFICATION (Powiadomienie o odbiorze dziecka) ────────────────────
 function renderChildPickup(main, child){
   let form={date:today(),time:'',reason:'',contactName:'',contactPhone:'',notes:'',sigWorker:isAdmin()?'':mySig(),sigParent:''};
-  var qb=el('div',{class:'qa-grid',style:'margin-bottom:12px'});
-  qb.appendChild(btn('📞 Pilny telefon','btn-urg',function(){startUrgent(child.id);}));
-  qb.appendChild(btn('💬 Informacja przy odbiorze','btn-info',function(){_infoForm={date:today(),time:_nowHM(),who:'',topics:[],desc:'',reply:'',ack:false,sig:isAdmin()?'':mySig(),childId:child.id};render();}));
-  main.appendChild(qb);
-  if(_infoForm&&_infoForm.childId===child.id){renderParentInfoForm(main,child);}
   const card=el('div',{class:'card'});
   card.appendChild(el('div',{style:'font-weight:800;font-size:15px;color:var(--p);margin-bottom:4px'},'📞 Powiadomienie o konieczności odbioru dziecka'));
   card.appendChild(el('div',{style:'font-size:12px;color:var(--lt);margin-bottom:14px'},'Wypełnij gdy wzywasz rodziców po odbiór dziecka'));

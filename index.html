@@ -334,6 +334,7 @@ input[type=checkbox]{width:22px!important;height:22px!important;accent-color:var
 .sig-box-ro{padding:10px 12px;border-radius:12px;background:#F3F6FF;border:1px dashed #C9D7F7;font-weight:800;font-size:14px;color:#3E5FAE}
 .sig-box-ro.empty{font-weight:600;color:var(--lt);font-size:13px}
 .by-line{font-size:12px;color:var(--lt);margin-top:6px}
+.btn-info{background:#E6F6EC;color:#2E7D4F;border:1px solid #BFE5CD;font-weight:800}
 </style>
 </head>
 <body>
@@ -1465,7 +1466,11 @@ function renderObsForm(main, child){
 // ── HEALTH TAB ────────────────────────────────────────────────────────────────
 function renderChildHealth(main, child){
   var form={date:today(),desc:'',action:'',sig:isAdmin()?'':mySig()};
-  var ub=btn('📞 Pilny telefon do rodzica','btn-urg full',function(){startUrgent(child.id);});ub.style.marginBottom='12px';main.appendChild(ub);
+  var qb=el('div',{class:'qa-grid',style:'margin-bottom:12px'});
+  var ub=btn('📞 Pilny telefon','btn-urg',function(){startUrgent(child.id);});
+  var ib=btn('💬 Informacja przy odbiorze','btn-info',function(){_infoForm={date:today(),time:_nowHM(),who:'',topics:[],desc:'',reply:'',ack:false,sig:isAdmin()?'':mySig(),childId:child.id};render();});
+  qb.appendChild(ub);qb.appendChild(ib);main.appendChild(qb);
+  if(_infoForm&&_infoForm.childId===child.id){renderParentInfoForm(main,child);}
   const card=el('div',{class:'card'});
   card.appendChild(el('div',{style:'font-weight:800;font-size:14px;color:var(--p);margin-bottom:12px'},'🏥 Zgłoszenie objawów chorobowych'));
   card.appendChild(inp('Data',form.date,function(v){return form.date=v;},{type:'date'}));
@@ -1486,6 +1491,7 @@ function renderChildHealth(main, child){
     const wrap=el('div',{style:'position:relative;margin-bottom:8px'});
     const d=el('div',{class:'log-entry',style:'margin-bottom:0'});
     d.innerHTML='<div class="le-date">'+_fmtDatePL(e.date)+(e.time?', '+e.time:'')+' · '+_esc(e.sig||'')+'</div><div class="le-desc">'+_esc(e.desc)+'</div>'+(e.action?'<div class="le-act">→ '+_esc(e.action)+'</div>':'')+_byLine(e);
+    if(e.type==='info_odbior'){d.style.borderLeftColor='#3FB46E';}
     if(e.type==='telefon'){d.style.borderLeftColor='#E0566F';var pr=btn('🖨️ Drukuj zgłoszenie','btn-pr',function(){printUrgent(child,e);});pr.style.marginTop='6px';d.appendChild(pr);}
     const db=el('button',{style:'position:absolute;top:8px;right:8px;background:#FFF0F2;border:1px solid var(--r);color:var(--r);border-radius:6px;padding:3px 7px;font-size:11px;font-weight:700;cursor:pointer'},'🗑️');
     db.onclick=function(){confirmDelete('Usunąć ten wpis?',function(){setLog("healthLog",child.id,(S.healthLog[child.id]||[]).filter(function(x){return x.id!==e.id;}));showToast('Wpis usunięty');render();});};
@@ -3254,7 +3260,7 @@ var URG_SYMPTOMS=['Gorączka','Wymioty','Biegunka','Wysypka','Kaszel','Katar','B
 var URG_OUTCOMES=[['odbior','Rodzic odbierze dziecko'],['obserwacja','Rodzic prosi o dalszą obserwację'],['brak','Nie udało się skontaktować'],['pogotowie','Wezwano pomoc medyczną (112)']];
 var _urg=null;
 function startUrgent(childId){
-  _urg={childId:childId||null,symptoms:[],temp:'',tempTime:_nowHM(),since:'',called:'',answered:'',outcome:'',pickupTime:'',notes:'',callTime:_nowHM()};
+  _urg={childId:childId||null,symptoms:[],temp:'',tempTime:_nowHM(),since:'',called:'',answered:'',outcome:'',pickupTime:'',notes:'',callTime:_nowHM(),date:today()};
   childViewId=null;currentTab='pilny';render();window.scrollTo(0,0);
 }
 function renderUrgentButton(main){
@@ -3270,7 +3276,8 @@ function _telLink(num,label){
   return a;
 }
 function renderUrgent(main){
-  if(!_urg)_urg={childId:null,symptoms:[],temp:'',tempTime:_nowHM(),since:'',called:'',answered:'',outcome:'',pickupTime:'',notes:'',callTime:_nowHM()};
+  if(!_urg)_urg={childId:null,symptoms:[],temp:'',tempTime:_nowHM(),since:'',called:'',answered:'',outcome:'',pickupTime:'',notes:'',callTime:_nowHM(),date:today()};
+  if(!_urg.date)_urg.date=today();
   var back=el('button',{class:'back-btn'},'← Wróć');back.onclick=function(){_urg=null;currentTab='home';render();};main.appendChild(back);
   main.appendChild(el('div',{class:'section-title'},'📞 Pilny telefon do rodzica'));
   var kids=visibleChildren().slice().sort(function(a,b){return a.name.localeCompare(b.name,'pl');});
@@ -3287,6 +3294,10 @@ function renderUrgent(main){
   hc.innerHTML='<div style="display:flex;align-items:center;gap:12px"><span class="ch-av" style="background:'+childColor(child.id)+'">'+initials(child.name)+'</span><div style="flex:1"><div style="font-weight:900;font-size:17px">'+_esc(child.name)+'</div><div class="muted">'+_esc(getAge(child.dob))+' · '+_esc(child.group||'')+'</div></div></div>'+
     ((child.allergies||child.chronicDiseases||child.permanentMeds)?'<div class="urg-warn">⚠️ '+[child.allergies?'Alergie: '+_esc(child.allergies):'',child.chronicDiseases?'Choroby przewlekłe: '+_esc(child.chronicDiseases):'',child.permanentMeds?'Leki: '+_esc(child.permanentMeds):''].filter(Boolean).join(' · ')+'</div>':'');
   var chg=el('button',{class:'btn-link',style:'font-size:13px'},'Zmień dziecko');chg.onclick=function(){_urg.childId=null;render();};hc.appendChild(chg);
+  var dr=el('div',{class:'row2',style:'margin-top:12px'});
+  dr.appendChild(inp('Data notatki',_urg.date,function(v){_urg.date=v;},{type:'date'}));
+  dr.appendChild(inp('Godzina telefonu',_urg.callTime,function(v){_urg.callTime=v;},{type:'time'}));
+  hc.appendChild(dr);
   main.appendChild(hc);
   // telefony
   var pc=el('div',{class:'card'});
@@ -3320,7 +3331,7 @@ function renderUrgent(main){
   oc.appendChild(_chips(URG_OUTCOMES,_urg.outcome,function(v){_urg.outcome=v;render();},true));
   if(_urg.outcome==='odbior')oc.appendChild(inp('O której rodzic odbierze dziecko?',_urg.pickupTime,function(v){_urg.pickupTime=v;},{type:'time'}));
   oc.appendChild(textarea('Uwagi (co powiedział rodzic, co zrobiono)',_urg.notes,function(v){_urg.notes=v;}));
-  oc.appendChild(el('div',{class:'muted',style:'margin-top:6px'},'Telefon o '+_urg.callTime+' · zgłasza: <b>'+_esc(mySig())+'</b>'));
+  oc.appendChild(el('div',{class:'muted',style:'margin-top:6px'},'Zgłasza: <b>'+_esc(mySig())+'</b>'));
   main.appendChild(oc);
   var save=btn('💾 Zapisz zgłoszenie','btn-p full',function(){
     if(!_urg.symptoms.length&&!_urg.notes){showToast('Zaznacz objawy lub opisz sytuację w uwagach');return;}
@@ -3328,13 +3339,18 @@ function renderUrgent(main){
     var calledL={mama:'mama',tata:'tata',inna:'osoba upoważniona'}[_urg.called]||'';
     var desc='📞 Pilny telefon — '+(_urg.symptoms.join(', ')||'objawy')+(_urg.temp?' · temp. '+_urg.temp+'°C ('+_urg.tempTime+')':'')+(_urg.since?' · od '+_urg.since:'');
     var action=(calledL?'Telefon do: '+calledL+(_urg.answered==='nie'?' (nie odebrał)':_urg.answered==='tak'?' (odebrał)':'')+'. ':'')+(outL?outL+(_urg.outcome==='odbior'&&_urg.pickupTime?' o '+_urg.pickupTime:'')+'. ':'')+(_urg.notes||'');
-    var entry={id:uid(),type:'telefon',date:today(),time:_urg.callTime,symptoms:_urg.symptoms.slice(),temp:_urg.temp,tempTime:_urg.tempTime,since:_urg.since,called:_urg.called,answered:_urg.answered,outcome:_urg.outcome,pickupTime:_urg.pickupTime,notes:_urg.notes,desc:desc,action:action.trim(),sig:mySig()};
+    var calledName={mama:'Mama'+(child.motherName?' — '+child.motherName:''),tata:'Tata'+(child.fatherName?' — '+child.fatherName:''),inna:'Osoba upoważniona'}[_urg.called]||'';
+    var phone={mama:child.motherPhone,tata:child.fatherPhone}[_urg.called]||'';
+    var reason=(_urg.symptoms.join(', ')||'Objawy chorobowe')+(_urg.temp?'; temperatura '+_urg.temp+'°C (pomiar '+_urg.tempTime+')':'')+(_urg.since?'; objawy od '+_urg.since:'');
+    var notes=[(_urg.answered==='nie'?'Rodzic nie odebrał.':_urg.answered==='tak'?'Rodzic odebrał.':''),(outL?outL+(_urg.outcome==='odbior'&&_urg.pickupTime?' o '+_urg.pickupTime:'')+'.':''),_urg.notes].filter(Boolean).join(' ');
+    var entry={id:uid(),type:'telefon',date:_urg.date||today(),time:_urg.callTime,reason:reason,contactName:calledName,contactPhone:phone,notes:notes,sigWorker:mySig(),sigParent:'',
+      symptoms:_urg.symptoms.slice(),temp:_urg.temp,tempTime:_urg.tempTime,since:_urg.since,called:_urg.called,answered:_urg.answered,outcome:_urg.outcome,pickupTime:_urg.pickupTime};
     _stampBy(entry);
-    setLog('healthLog',child.id,[entry].concat(S.healthLog[child.id]||[]));
+    setLog('pickupLog',child.id,[entry].concat(S.pickupLog[child.id]||[]));
     logChange('Pilny telefon: '+child.name+' — '+(_urg.symptoms.join(', ')||'objawy')+(outL?' → '+outL:''));
     flushSave();
-    showToast('Zgłoszenie zapisane ✓');
-    var cid=child.id;_urg=null;childViewId=cid;childTab='health';currentTab='children';render();window.scrollTo(0,0);
+    showToast('Zgłoszenie zapisane w zakładce Odbiór ✓');
+    var cid=child.id;_urg=null;childViewId=cid;childTab='pickup';currentTab='children';render();window.scrollTo(0,0);
   });
   save.style.marginBottom='12px';main.appendChild(save);
 }
@@ -3349,6 +3365,48 @@ function printUrgent(child,e){
     '<div class="fl">Objawy</div><div class="fta">'+_esc((e.symptoms||[]).join(', ')||'—')+(e.temp?'<br>Temperatura: '+_esc(e.temp)+'°C (pomiar '+_esc(e.tempTime||'')+')':'')+(e.since?'<br>Objawy od: '+_esc(e.since):'')+'</div>'+
     '<div class="fl">Kontakt z rodzicem i ustalenia</div><div class="fta">'+_esc(e.action||'—')+'</div>'+
     '<div class="sig-row"><div class="sig-box">Zgłaszająca: '+_esc(e.sig||'')+'</div><div class="sig-box">Podpis dyrektora</div></div>');
+}
+
+
+// ── INFORMACJA DLA RODZICA PRZY ODBIORZE (zakładka Zdrowie) ──
+var INFO_TOPICS=['Objawy chorobowe','Podwyższona temperatura','Mało zjadło','Słabo spało','Uraz / upadek','Wysypka / zaczerwienienie','Zmiana zachowania','Inne'];
+var _infoForm=null;
+function renderParentInfoForm(main,child){
+  var f=_infoForm;
+  var c=el('div',{class:'card',style:'border:2px solid #9BD3B2;background:linear-gradient(135deg,#EFFAF3,#FFFFFF)'});
+  c.appendChild(el('div',{class:'card-h'},'💬 Informacja dla rodzica przy odbiorze'));
+  var r=el('div',{class:'row2'});
+  r.appendChild(inp('Data',f.date,function(v){f.date=v;},{type:'date'}));
+  r.appendChild(inp('Godzina',f.time,function(v){f.time=v;},{type:'time'}));
+  c.appendChild(r);
+  c.appendChild(el('div',{class:'fl'},'Kogo poinformowano?'));
+  c.appendChild(_chips([['mama','Mama'],['tata','Tata'],['inna','Osoba upoważniona']],f.who,function(v){f.who=v;}));
+  c.appendChild(el('div',{class:'fl',style:'margin-top:10px'},'Czego dotyczyła informacja?'));
+  var ch=el('div',{class:'chips'});
+  INFO_TOPICS.forEach(function(t){var b=el('button',{class:'chip'+(f.topics.indexOf(t)!==-1?' on':'')},t);b.onclick=function(){var i=f.topics.indexOf(t);if(i===-1)f.topics.push(t);else f.topics.splice(i,1);b.classList.toggle('on');};ch.appendChild(b);});
+  c.appendChild(ch);
+  var ta=textarea('Co przekazano rodzicowi',f.desc,function(v){f.desc=v;},{placeholder:'np. Po obiedzie skarżył się na ból brzuszka, temp. 37,4°C, zjadł tylko zupę.'});ta.style.marginTop='10px';c.appendChild(ta);
+  c.appendChild(textarea('Reakcja / ustalenia z rodzicem',f.reply,function(v){f.reply=v;},{placeholder:'np. Mama obserwuje w domu, da znać rano.'}));
+  var ackL=el('label',{style:'display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;margin:4px 0 8px;cursor:pointer'});
+  var ack=el('input',{type:'checkbox'});ack.checked=f.ack;ack.onchange=function(){f.ack=ack.checked;};
+  ackL.appendChild(ack);ackL.appendChild(el('span',{},'Rodzic przyjął informację'));c.appendChild(ackL);
+  c.appendChild(sigControl('Przekazała',f.sig,child.group,function(v){f.sig=v;}));
+  var row=el('div',{class:'btn-row'});
+  row.appendChild(btn('💾 Zapisz informację','btn-p',function(){
+    if(!f.topics.length&&!f.desc.trim()){showToast('Zaznacz temat lub opisz, co przekazano');return;}
+    var whoL={mama:'mama',tata:'tata',inna:'osoba upoważniona'}[f.who]||'';
+    var entry={id:uid(),type:'info_odbior',date:f.date,time:f.time,topics:f.topics.slice(),
+      desc:'💬 Informacja przy odbiorze'+(f.topics.length?' — '+f.topics.join(', '):'')+(f.desc.trim()?': '+f.desc.trim():''),
+      action:[(whoL?'Poinformowano: '+whoL+'.':''),(f.reply.trim()?f.reply.trim():''),(f.ack?'Rodzic przyjął informację.':'')].filter(Boolean).join(' '),
+      who:f.who,reply:f.reply,ack:f.ack,sig:f.sig||mySig()};
+    _stampBy(entry);
+    setLog('healthLog',child.id,[entry].concat(S.healthLog[child.id]||[]));
+    logChange('Informacja dla rodzica przy odbiorze: '+child.name+(f.topics.length?' — '+f.topics.join(', '):''));
+    _infoForm=null;showToast('Informacja zapisana ✓');render();
+  }));
+  row.appendChild(btn('Anuluj','btn-o',function(){_infoForm=null;render();}));
+  c.appendChild(row);
+  main.appendChild(c);
 }
 
 // ── KOPIE ZAPASOWE ────────────────────────────────────────────────────────────
@@ -3748,7 +3806,8 @@ function renderAdminLog(main){
 
 // ── PICKUP NOTIFICATION (Powiadomienie o odbiorze dziecka) ────────────────────
 function renderChildPickup(main, child){
-  let form={date:today(),time:'',reason:'',contactName:'',contactPhone:'',notes:'',sigWorker:'',sigParent:''};
+  let form={date:today(),time:'',reason:'',contactName:'',contactPhone:'',notes:'',sigWorker:isAdmin()?'':mySig(),sigParent:''};
+  var ub=btn('📞 Pilny telefon do rodzica','btn-urg full',function(){startUrgent(child.id);});ub.style.marginBottom='12px';main.appendChild(ub);
   const card=el('div',{class:'card'});
   card.appendChild(el('div',{style:'font-weight:800;font-size:15px;color:var(--p);margin-bottom:4px'},'📞 Powiadomienie o konieczności odbioru dziecka'));
   card.appendChild(el('div',{style:'font-size:12px;color:var(--lt);margin-bottom:14px'},'Wypełnij gdy wzywasz rodziców po odbiór dziecka'));
@@ -3763,13 +3822,13 @@ function renderChildPickup(main, child){
   card.appendChild(r2);
   card.appendChild(textarea('Uwagi',form.notes,function(v){return form.notes=v;},{placeholder:'Dodatkowe informacje...'}));
   const r3=el('div',{class:'row2'});
-  r3.appendChild(inp('Podpis pracownika',form.sigWorker,function(v){form.sigWorker=v;}));
+  var swW=el('div',{style:'flex:1'});swW.appendChild(sigControl('Podpis pracownika',form.sigWorker,child.group,function(v){form.sigWorker=v;}));r3.appendChild(swW);
   r3.appendChild(inp('Podpis rodzica',form.sigParent,function(v){form.sigParent=v;}));
   card.appendChild(r3);
   const btnRow=el('div',{class:'btn-row'});
   btnRow.appendChild(btn('💾 Zapisz','btn-p',function(){
     if(!form.reason)return;
-    const entry=Object.assign({},form,{id:uid()});
+    const entry=Object.assign({},form,{id:uid()});_stampBy(entry);
     setLog("pickupLog",child.id,[entry].concat(S.pickupLog[child.id]||[]));
     logChange('Powiadomienie o odbiorze: '+child.name);
     showToast('Powiadomienie zapisane');render();
@@ -3780,11 +3839,11 @@ function renderChildPickup(main, child){
   if(!log.length){main.appendChild(el('div',{class:'empty'},'<div class="empty-icon">📞</div><div>Brak powiadomień</div>'));return;}
   log.forEach(function(e){
     const wrap=el('div',{style:'position:relative;margin-bottom:8px'});
-    const d=el('div',{class:'log-entry',style:'border-left-color:var(--a);margin-bottom:0'});
-    d.innerHTML='<div class="le-date">'+e.date+' '+e.time+' · Kontakt: '+e.contactName+'</div>'+
-      '<div class="le-desc">'+e.reason+'</div>'+
-      (e.notes?'<div class="le-act">'+e.notes+'</div>':'')+
-      '<div style="font-size:11px;color:var(--lt);margin-top:4px">Pracownik: '+e.sigWorker+' · Rodzic: '+e.sigParent+'</div>';
+    const d=el('div',{class:'log-entry',style:'border-left-color:'+(e.type==='telefon'?'#E0566F':'var(--a)')+';margin-bottom:0;padding-right:80px'});
+    d.innerHTML='<div class="le-date">'+(e.type==='telefon'?'📞 Pilny telefon · ':'')+_fmtDatePL(e.date)+' '+_esc(e.time||'')+(e.contactName?' · Kontakt: '+_esc(e.contactName):'')+(e.contactPhone?' ('+_esc(e.contactPhone)+')':'')+'</div>'+
+      '<div class="le-desc">'+_esc(e.reason)+'</div>'+
+      (e.notes?'<div class="le-act">'+_esc(e.notes)+'</div>':'')+
+      '<div style="font-size:11px;color:var(--lt);margin-top:4px">Pracownik: '+_esc(e.sigWorker||'')+(e.sigParent?' · Rodzic: '+_esc(e.sigParent):'')+'</div>'+_byLine(e);
     const rowBtns=el('div',{style:'position:absolute;top:6px;right:6px;display:flex;gap:4px'});
     const pb=btn('🖨️','btn-pr',function(){printPickup(child,e);});
     const db=el('button',{style:'background:#FFF0F2;border:1px solid var(--r);color:var(--r);border-radius:6px;padding:3px 7px;font-size:11px;font-weight:700;cursor:pointer'},'🗑️');

@@ -337,6 +337,7 @@ input[type=checkbox]{width:22px!important;height:22px!important;accent-color:var
 .btn-info{background:#E6F6EC;color:#2E7D4F;border:1px solid #BFE5CD;font-weight:800}
 .urgent-btn.sym-btn{background:linear-gradient(135deg,#FFF4D9,#FFEBDD);color:#7A4A12;box-shadow:0 2px 10px rgba(230,150,60,.15)}.urgent-btn.sym-btn .ub-s{color:#9A6A30}
 @keyframes tdflash{0%,60%{box-shadow:0 0 0 3px #FFC857;background:#FFF8E1}100%{box-shadow:none}}.flash-new{animation:tdflash 2.6s ease-out}
+.app-links{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}.app-link{display:flex;align-items:center;gap:10px;padding:12px;border-radius:16px;background:#fff;border:1px solid var(--br);text-decoration:none;color:var(--txt);box-shadow:0 2px 8px rgba(0,0,0,.04)}.app-link .al-ic{font-size:24px;width:40px;height:40px;border-radius:50%;background:#EEF3FF;display:flex;align-items:center;justify-content:center;flex-shrink:0}.app-link b{display:block;font-size:14.5px}.app-link small{display:block;font-size:11.5px;color:var(--lt);font-weight:600}
 </style>
 </head>
 <body>
@@ -3277,6 +3278,10 @@ function renderUrgentButton(main){
   s2.innerHTML='<span class="ub-ic">🤒</span><span><b>Zgłoszenie objawów chorobowych</b><span class="ub-s">Opisz objawy dziecka — trafi do zakładki Zdrowie</span></span><span class="ub-go">›</span>';
   s2.onclick=function(){childViewId=null;currentTab='objawy';render();window.scrollTo(0,0);};
   main.appendChild(s2);
+  var lk=el('div',{class:'app-links'});
+  lk.innerHTML='<a class="app-link" href="https://annadwojak88-commits.github.io/urlopy/" target="_blank" rel="noopener"><span class="al-ic">🏖️</span><span><b>Urlopy</b><small>Wnioski i grafik urlopów</small></span></a>'+
+    '<a class="app-link" href="https://annadwojak88-commits.github.io/plany-zajec/" target="_blank" rel="noopener"><span class="al-ic">🎨</span><span><b>Plany zajęć</b><small>Plan na miesiąc</small></span></a>';
+  main.appendChild(lk);
 }
 function renderSymPick(main){
   var back=el('button',{class:'back-btn'},'← Wróć');back.onclick=function(){currentTab='home';render();};main.appendChild(back);

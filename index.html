@@ -1190,10 +1190,10 @@ function renderHome(main){
     return null;
   }
   const allDeadlines=[].concat(
-    (S.deadlines.obs||[]).map(function(d){return Object.assign({},d,{type:'obs',typeLbl:'Obserwacje dzieci'});}),
-    (S.deadlines.selfEval||[]).map(function(d){return Object.assign({},d,{type:'selfEval',typeLbl:'Samoocena pracownika'});}),
-    (S.deadlines.criteria||[]).map(function(d){return Object.assign({},d,{type:'criteria',typeLbl:'Ocena kryteriów'});}),
-    (S.deadlines.diagnosis||[]).map(function(d){return Object.assign({},d,{type:'diagnosis',typeLbl:'Diagnoza obszarów'});})
+    dlList('obs').map(function(d){return Object.assign({},d,{type:'obs',typeLbl:'Obserwacje dzieci'});}),
+    dlList('selfEval').map(function(d){return Object.assign({},d,{type:'selfEval',typeLbl:'Samoocena pracownika'});}),
+    dlList('criteria').map(function(d){return Object.assign({},d,{type:'criteria',typeLbl:'Ocena kryteriów'});}),
+    dlList('diagnosis').map(function(d){return Object.assign({},d,{type:'diagnosis',typeLbl:'Diagnoza obszarów'});})
   );
   const alertDeadlines=allDeadlines.filter(function(dl){
     if(dl.closed)return false;
@@ -2369,6 +2369,16 @@ function renderAdmin(main){
   else renderAdminLog(main);
 }
 
+// ── TERMINY CYKLICZNE (co roku ten sam dzień) ──
+function dlEffective(dl){
+  if(!dl||!dl.date)return dl;
+  if(!dl.yearly)return dl;
+  var md=String(dl.date).slice(5,10),y=new Date().getFullYear(),cand=y+'-'+md;
+  if(_daysTo(cand)<-60)cand=(y+1)+'-'+md;
+  var closed=(dl.closedFor===cand)||(dl.closed&&String(dl.date).slice(0,10)===cand&&!dl.closedFor);
+  return Object.assign({},dl,{date:cand,closed:!!closed,baseDate:dl.date});
+}
+function dlList(type){return ((S.deadlines&&S.deadlines[type])||[]).map(dlEffective);}
 // ── ZADANIA, POWIADOMIENIA, POSTĘPY, RAPORTY, SZKICE ─────────────────────────
 function _fmtDatePL(d){if(!d)return '';var p=String(d).slice(0,10).split('-');if(p.length!==3)return d;return (+p[2])+'.'+p[1]+'.'+p[0];}
 function _daysTo(dateStr){var d=new Date(String(dateStr).slice(0,10)+'T00:00:00');var n=new Date();n.setHours(0,0,0,0);return Math.round((d-n)/86400000);}
@@ -2405,7 +2415,7 @@ function _latestEntry(list,filterFn){
 }
 // Status formularza z terminem (samoocena / diagnoza) dla pracownika
 function _formDue(type,emp){
-  var dls=(S.deadlines&&S.deadlines[type])||[];
+  var dls=dlList(type);
   var list=type==='selfEval'?((S.employeeEvals||{})[emp.id]||[]).filter(function(e){return e.type!=='criteria';}):((S.employeeDiagnosis||{})[emp.id]||[]);
   if(!Array.isArray(list))list=[];
   var res=null;
@@ -2424,7 +2434,7 @@ function _formDue(type,emp){
 function _childrenOfGroup(grp){return (S.children||[]).filter(function(c){return c.group===grp;});}
 function _obsPending(children){
   // obserwacje liczą się tylko względem otwartego terminu obserwacji (zamknięte terminy = wszystko zrobione)
-  var dls=((S.deadlines&&S.deadlines.obs)||[]).filter(function(dl){if(!dl.date||dl.closed)return false;var d=_daysTo(dl.date);return d<=30&&d>=-60;});
+  var dls=dlList('obs').filter(function(dl){if(!dl.date||dl.closed)return false;var d=_daysTo(dl.date);return d<=30&&d>=-60;});
   if(!dls.length)return [];
   return children.filter(function(c){
     var dl=dls.filter(function(x){return !x.groupTarget||x.groupTarget==='all'||x.groupTarget===c.group;}).sort(function(a,b){return String(a.date).localeCompare(String(b.date));})[0];
@@ -4148,7 +4158,7 @@ function renderTerminy(main){
   var now=new Date();
   var TYPES=[{key:'obs',label:'Obserwacje dzieci'},{key:'selfEval',label:'Samoocena pracownika'},{key:'criteria',label:'Ocena kryteriów'},{key:'diagnosis',label:'Diagnoza obszarów'}];
   var allDl=[];
-  TYPES.forEach(function(t){((S.deadlines&&S.deadlines[t.key])||[]).forEach(function(dl){allDl.push(Object.assign({},dl,{typeLbl:t.label}));});});
+  TYPES.forEach(function(t){dlList(t.key).forEach(function(dl){allDl.push(Object.assign({},dl,{typeLbl:t.label}));});});
   if(!allDl.length){
     main.appendChild(el('div',{class:'card'},'Brak zaplanowanych terminów.'));
     if(isAdmin())renderAdminTerminy(main);return;
@@ -4282,14 +4292,17 @@ function renderAdminTerminy(main){
   var TYPES=[{key:'obs',label:'Obserwacje dzieci'},{key:'selfEval',label:'Samoocena pracownika'},{key:'criteria',label:'Ocena kryteriów'},{key:'diagnosis',label:'Diagnoza obszarów'}];
   var ac=el('div',{class:'card',style:'border-color:var(--p);border-width:2px;margin-top:14px'});
   ac.appendChild(el('div',{style:'font-weight:800;font-size:14px;color:var(--p);margin-bottom:14px'},'⚙️ Zarządzaj terminami'));
-  var nf={label:'',date:'',type:'obs',groupTarget:''};
+  var nf={label:'',date:'',type:'obs',groupTarget:'',yearly:true};
   ac.appendChild(inp('Nazwa terminu',nf.label,function(v){nf.label=v;},{placeholder:'np. Obserwacje I półrocze'}));
   ac.appendChild(inp('Data terminu',nf.date,function(v){nf.date=v;},{type:'date'}));
   ac.appendChild(select('Rodzaj',nf.type,TYPES.map(function(t){return t.key;}),function(v){nf.type=v;}));
+  var yl=el('label',{style:'display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;margin:4px 0 10px;cursor:pointer'});
+  var yc=el('input',{type:'checkbox'});yc.checked=true;yc.onchange=function(){nf.yearly=yc.checked;};
+  yl.appendChild(yc);yl.appendChild(el('span',{},'🔁 Powtarzaj co roku (ten sam dzień i miesiąc)'));ac.appendChild(yl);
   ac.appendChild(btn('➕ Dodaj termin','btn-p',function(){
     if(!nf.label.trim()||!nf.date){showToast('Wypełnij nazwę i datę');return;}
     var nd=Object.assign({},S.deadlines||{});
-    nd[nf.type]=(nd[nf.type]||[]).concat([{id:uid(),label:nf.label,date:nf.date,groupTarget:nf.groupTarget}]);
+    nd[nf.type]=(nd[nf.type]||[]).concat([{id:uid(),label:nf.label,date:nf.date,groupTarget:nf.groupTarget,yearly:!!nf.yearly}]);
     setState({deadlines:nd});logChange('Dodano termin: '+nf.label);showToast('Termin dodany');render();
   }));
   main.appendChild(ac);
@@ -4297,11 +4310,12 @@ function renderAdminTerminy(main){
     var list=(S.deadlines&&S.deadlines[type.key])||[];if(!list.length)return;
     var lc=el('div',{class:'card',style:'margin-top:10px'});
     lc.appendChild(el('div',{style:'font-weight:800;font-size:13px;margin-bottom:10px'},type.label));
-    list.forEach(function(dl,i){
+    list.forEach(function(raw,i){
+      var dl=dlEffective(raw);
       var row=el('div',{style:'display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--br)'});
-      row.innerHTML='<div style="flex:1"><div style="font-size:13px;font-weight:700'+(dl.closed?';color:var(--lt);text-decoration:line-through':'')+'">'+_esc(dl.label)+'</div><div style="font-size:11px;color:var(--lt)">'+_fmtDatePL(dl.date)+(dl.closed?' · ✅ zakończony':'')+'</div></div>';
+      row.innerHTML='<div style="flex:1"><div style="font-size:13px;font-weight:700'+(dl.closed?';color:var(--lt);text-decoration:line-through':'')+'">'+_esc(dl.label)+'</div><div style="font-size:11px;color:var(--lt)">'+_fmtDatePL(dl.date)+(raw.yearly?' · 🔁 co roku':'')+(dl.closed?' · ✅ zakończony':'')+'</div></div>';
       var cl=el('button',{style:'background:'+(dl.closed?'#fff':'#EAF7EF')+';border:1px solid var(--g);color:#2E9E5B;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;margin-right:6px'},dl.closed?'↩️ Otwórz':'✅ Zakończ');
-      cl.onclick=function(){var nd=Object.assign({},S.deadlines||{});nd[type.key]=(nd[type.key]||[]).map(function(x,j){return j===i?Object.assign({},x,{closed:!dl.closed}):x;});setState({deadlines:nd});logChange((dl.closed?'Otwarto':'Zakończono')+' termin: '+dl.label);render();};
+      cl.onclick=function(){var nd=Object.assign({},S.deadlines||{});nd[type.key]=(nd[type.key]||[]).map(function(x,j){if(j!==i)return x;if(x.yearly)return Object.assign({},x,{closedFor:dl.closed?'':dl.date,closed:false});return Object.assign({},x,{closed:!dl.closed});});setState({deadlines:nd});logChange((dl.closed?'Otwarto':'Zakończono')+' termin: '+dl.label);render();};
       row.appendChild(cl);
       var db=el('button',{style:'background:#FFF0F2;border:1px solid var(--r);color:var(--r);border-radius:8px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer'},'🗑️');
       db.onclick=function(){confirmDelete('Usunąć termin?',function(){

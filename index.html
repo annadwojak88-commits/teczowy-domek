@@ -405,6 +405,9 @@ body.has-nav button.req-all,body.has-nav .btn-row:has(.req-all){bottom:86px}
 .zal-ic{font-size:20px;width:36px;height:36px;border-radius:12px;background:var(--bg);display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .zal-tx{flex:1;min-width:0}.zal-tx b{display:block;font-size:14px}.zal-tx small{display:block;color:var(--lt);font-size:12.5px}
 .zal-go{font-size:20px;font-weight:900;color:var(--lt)}
+.lock-note{font-size:11.5px;color:#8A6D3B;background:#FFF6E0;border-radius:8px;padding:4px 8px;margin-top:6px;display:inline-block}
+.corr{font-size:12.5px;background:#F4EEFF;border-left:3px solid #9C7BE0;border-radius:8px;padding:6px 8px;margin-top:6px}
+.arc-banner{background:#FFF1D6;border:1px solid #F3C98B;color:#8A5A12;font-weight:800;font-size:13px;border-radius:12px;padding:8px 12px;margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -848,6 +851,7 @@ function visibleChildren(){return isAdmin()?S.children:S.children.filter(functio
 function logChange(action){if(!S.currentUser)return;setState({changeLog:[{ts:new Date().toISOString(),user:mySig(),action:action}].concat(S.changeLog).slice(0,200)})}
 
 // ── WYMAGANE POLA: dokumentu nie da się zapisać, dopóki wszystko nie jest wypełnione ──
+function _tooShort(v){return String(v||'').replace(/[^0-9A-Za-zÀ-žĄąĆćĘęŁłŃńÓóŚśŹźŻż]/g,'').length<3;}
 function _reqStats(scope){
   var tot=0,ok=0,radios={};
   Array.prototype.forEach.call(scope.querySelectorAll('input,textarea,select'),function(f){
@@ -855,7 +859,7 @@ function _reqStats(scope){
     var t=(f.type||'').toLowerCase();
     if(t==='checkbox'||t==='button'||t==='submit'||t==='hidden'||t==='file')return;
     if(t==='radio'){var n=f.name||'_';if(!radios[n])radios[n]=false;if(f.checked)radios[n]=true;return;}
-    tot++;if(String(f.value||'').trim())ok++;
+    tot++;if(String(f.value||'').trim()&&!(f.tagName==='TEXTAREA'&&_tooShort(f.value)))ok++;
   });
   Object.keys(radios).forEach(function(n){tot++;if(radios[n])ok++;});
   Array.prototype.forEach.call(scope.querySelectorAll('[data-req-rating]'),function(g){
@@ -885,7 +889,7 @@ function _reqMissing(scope){
     var t=(f.type||'').toLowerCase();
     if(t==='checkbox'||t==='button'||t==='submit'||t==='hidden'||t==='file')return;
     if(t==='radio'){var n=f.name||'_';if(!radios[n])radios[n]={els:[],ok:false};radios[n].els.push(f);if(f.checked)radios[n].ok=true;return;}
-    if(!String(f.value||'').trim())miss.push(f);
+    if(!String(f.value||'').trim()||(f.tagName==='TEXTAREA'&&_tooShort(f.value)))miss.push(f);
   });
   Object.keys(radios).forEach(function(n){if(!radios[n].ok){var w=radios[n].els[0].closest('label');miss.push(w&&w.parentNode?w.parentNode:radios[n].els[0]);}});
   Array.prototype.forEach.call(scope.querySelectorAll('[data-req-rating]'),function(g){
@@ -905,8 +909,42 @@ document.addEventListener('click',function(e){
   miss.forEach(function(x){x.classList.add('req-miss');
     var clr=function(){x.classList.remove('req-miss');};x.addEventListener('input',clr,{once:true});x.addEventListener('change',clr,{once:true});x.addEventListener('click',clr,{once:true});});
   try{miss[0].scrollIntoView({behavior:'smooth',block:'center'});}catch(_e){}
-  showToast('⚠️ Uzupełnij wszystkie pola – brakuje: '+miss.length);
+  showToast('⚠️ Uzupełnij wszystkie pola – brakuje: '+miss.length+' (opisy min. 3 znaki)');
 },true);
+
+// ── KOSZ: usunięte dokumenty (usuwa tylko dyrektor, zawsze można przywrócić) ──
+function _trashPush(item){
+  var t=(S.trash||[]).slice();
+  item.tid=uid();item.by=mySig();item.at=new Date().toISOString();
+  t.unshift(item);setState({trash:t.slice(0,500)});
+}
+function trashLog(key,child,entry,label){
+  if(!isAdmin()){showToast('⚠️ Dokumenty może usuwać tylko dyrektor');return;}
+  _trashPush({key:key,childId:child.id,childName:child.name,entry:entry,label:label});
+  setLog(key,child.id,((S[key]||{})[child.id]||[]).filter(function(x){return x.id!==entry.id;}));
+  logChange('Przeniesiono do kosza: '+label+' — '+child.name);showToast('Przeniesiono do kosza');
+}
+function renderAdminTrash(main){
+  var t=S.trash||[];
+  main.appendChild(el('div',{style:'font-size:13.5px;color:var(--lt);margin-bottom:12px'},'Usunięte dokumenty nie znikają – trafiają tutaj z informacją, kto i kiedy je usunął. Każdy można przywrócić.'));
+  if(!t.length){main.appendChild(el('div',{class:'empty'},'<div class="empty-icon">🗑️</div><div>Kosz jest pusty</div>'));return;}
+  t.forEach(function(it){
+    var c=el('div',{class:'card',style:'padding:12px 14px'});
+    var e=it.entry||{};
+    var desc=e.desc||e.reason||e.description||e.injuryType||e.notes||'';
+    c.innerHTML='<div style="font-weight:800">'+_esc(it.label||'')+(it.childName?' · '+_esc(it.childName):'')+'</div>'+
+      '<div style="font-size:12.5px;color:var(--lt)">Dokument z dnia '+_esc(_fmtDatePL(e.date||''))+' · usunęła: '+_esc(it.by||'')+', '+_esc(_bkFmt(it.at))+'</div>'+
+      (desc?'<div style="font-size:13px;margin-top:4px">'+_esc(String(desc).slice(0,140))+'</div>':'');
+    var r=el('div',{style:'margin-top:8px'});
+    r.appendChild(btn('↩️ Przywróć','btn-o btn-sm',function(){
+      if(it.key==='dailyLogs'){var lg=Object.assign({},S.dailyLogs||{});lg[it.dk]=it.entry;setState({dailyLogs:lg});}
+      else{var cur=((S[it.key]||{})[it.childId]||[]);if(!cur.some(function(x){return x.id===e.id;}))setLog(it.key,it.childId,[e].concat(cur));}
+      setState({trash:(S.trash||[]).filter(function(x){return x.tid!==it.tid;})});
+      logChange('Przywrócono z kosza: '+it.label+(it.childName?' — '+it.childName:''));showToast('Przywrócono ✓');render();
+    }));
+    c.appendChild(r);main.appendChild(c);
+  });
+}
 
 // ── PRINT ─────────────────────────────────────────────────────────────────────
 var PRINT_CSS = '@page{size:A4;margin:18mm 15mm}*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial,sans-serif;font-size:11pt;color:#111}h1{font-size:14pt;font-weight:bold;text-align:center;margin-bottom:4px}h2{font-size:11pt;text-align:center;color:#444;margin-bottom:14px}h3{font-size:10pt;font-weight:bold;background:#eee;padding:4px 8px;margin:12px 0 6px;border-left:4px solid #555;text-transform:uppercase}.logo-row{text-align:center;margin-bottom:10px}.divider{border:none;border-top:1px solid #ccc;margin:8px 0}table{width:100%;border-collapse:collapse;margin-bottom:10px}th{background:#ddd;font-weight:bold;font-size:9.5pt;padding:5px 6px;border:1px solid #bbb}td{padding:4px 6px;border:1px solid #ccc;font-size:9.5pt;vertical-align:top}tr:nth-child(even) td{background:#f9f9f9}.fr{display:flex;gap:14px;margin-bottom:8px}.f{flex:1}.fl{font-size:9pt;color:#555;margin-bottom:2px;font-weight:bold}.fv{border-bottom:1px solid #999;min-height:18px;font-size:10pt;padding-bottom:2px}.fta{border:1px solid #ccc;min-height:36px;padding:4px;font-size:10pt;width:100%;margin-bottom:8px}.sig-row{display:flex;gap:30px;margin-top:20px}.sig-box{flex:1;border-top:1px solid #999;padding-top:4px;font-size:9pt;text-align:center;color:#555}.bw{background:#c8f7d8;padding:1px 5px;border-radius:3px;font-size:9pt;font-weight:bold}.bp{background:#fdebc8;padding:1px 5px;border-radius:3px;font-size:9pt;font-weight:bold}.bn{background:#fdd0d5;padding:1px 5px;border-radius:3px;font-size:9pt;font-weight:bold}.bb{background:#eee;padding:1px 5px;border-radius:3px;font-size:9pt}.total-box{text-align:center;border:2px solid #333;padding:10px;margin:12px 0}.total-num{font-size:24pt;font-weight:bold}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}';
@@ -962,6 +1000,22 @@ function printObs(child, obs){
   );
 }
 
+function _corrHtml(e){
+  var c=(e&&e.corrections)||[];if(!c.length)return '';
+  return '<h3>Korekty (oryginał bez zmian)</h3>'+c.map(function(x){return '<div class="fta"><b>'+_esc(_bkFmt(x.at))+' – '+_esc(x.by||'')+':</b> '+_esc(x.text)+'</div>';}).join('');
+}
+function _corrBox(e){
+  var c=(e&&e.corrections)||[];
+  var h='<div class="lock-note">🔒 Dokument zablokowany – zmiany tylko jako korekta</div>';
+  c.forEach(function(x){h+='<div class="corr"><b>✏️ Korekta '+_esc(_bkFmt(x.at))+' – '+_esc(x.by||'')+':</b> '+_esc(x.text)+'</div>';});
+  return h;
+}
+function addCorrection(key,child,entry){
+  var t=prompt('Treść korekty (oryginał dokumentu pozostaje bez zmian):','');
+  if(!t||!t.trim())return;
+  var list=((S[key]||{})[child.id]||[]).map(function(x){return x.id===entry.id?Object.assign({},x,{corrections:(x.corrections||[]).concat([{at:new Date().toISOString(),by:mySig(),text:t.trim()}])}):x;});
+  setLog(key,child.id,list);logChange('Korekta dokumentu: '+child.name);showToast('Korekta zapisana ✓');render();
+}
 function printAccident(child, a){
   const fv = function(l,v){return '<div class="f"><div class="fl">'+l+'</div><div class="fv">'+(v||'&nbsp;')+'</div></div>';};
   const ta = function(l,v){return '<div class="fl">'+l+'</div><div class="fta">'+(v||'')+'</div>';};
@@ -977,7 +1031,7 @@ function printAccident(child, a){
     '<h3>Środki zapobiegawcze</h3>'+ta('Podjęte działania',a.preventiveMeasures)+
     '<h3>Skład zespołu powypadkowego</h3>'+
     '<div class="fr">'+fv('Członek 1',a.team1)+fv('Członek 2',a.team2)+'</div>'+
-    '<div class="sig-row"><div class="sig-box">'+(a.team1||'Podpis 1')+'</div><div class="sig-box">'+(a.team2||'Podpis 2')+'</div><div class="sig-box">Dyrektor</div></div>'
+    _corrHtml(a)+'<div class="sig-row"><div class="sig-box">'+(a.team1||'Podpis 1')+'</div><div class="sig-box">'+(a.team2||'Podpis 2')+'</div><div class="sig-box">Dyrektor</div></div>'
   );
 }
 
@@ -1275,7 +1329,7 @@ function render(){
   app.appendChild(renderTopbar());
   const main=el('div',{class:'main'});
   if(childViewId){
-    const child=S.children.find(function(c){return c.id===childViewId;});
+    const child=S.children.find(function(c){return c.id===childViewId;})||(S.childrenArchive||[]).find(function(c){return c.id===childViewId;});
     if(child)renderChildView(main,child);
     else {childViewId=null;renderMainTab(main);}
   } else {
@@ -1420,7 +1474,22 @@ function renderMainTab(main){
 }
 
 // ── HOME ───────────────────────────────────────────────────────────────────────
+// ── ARCHIWUM ROCZNE: rok szkolny kończy się 31 sierpnia ──
+function _schoolYearStart(d){d=d||new Date();var y=d.getMonth()>=8?d.getFullYear():d.getFullYear()-1;return y+'-09-01';}
+function _schoolYearOf(ds){var d=new Date(String(ds).slice(0,10)+'T00:00:00');if(isNaN(d))return '';var y=d.getMonth()>=8?d.getFullYear():d.getFullYear()-1;return y+'/'+String(y+1).slice(2);}
+function _autoArchive(){
+  if(!S||!S.currentUser||!isAdmin()||window._arcDone)return;window._arcDone=true;
+  var start=_schoolYearStart();
+  var go=(S.children||[]).filter(function(c){return c.endDate&&String(c.endDate).slice(0,10)<start;});
+  if(!go.length)return;
+  var ids=go.map(function(c){return c.id;});
+  var arcL=(S.childrenArchive||[]).concat(go.map(function(c){return Object.assign({},c,{archivedAt:new Date().toISOString(),archiveYear:_schoolYearOf(c.endDate)});}));
+  setState({children:S.children.filter(function(c){return ids.indexOf(c.id)===-1;}),childrenArchive:arcL});
+  logChange('Archiwum roczne: przeniesiono '+go.length+' dzieci, które zakończyły uczęszczanie ('+go.map(function(c){return c.name;}).join(', ')+')');
+  render();
+}
 function renderHome(main){
+  if(isAdmin())setTimeout(_autoArchive,400);
   var dn=['Niedziela','Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota'][new Date().getDay()];
   var MIES_D=['stycznia','lutego','marca','kwietnia','maja','czerwca','lipca','sierpnia','września','października','listopada','grudnia'];
   var hello=el('div',{class:'hello'});
@@ -1584,6 +1653,7 @@ function renderChildView(main, child){
   const back=el('button',{class:'back-btn'},'← Wróć');
   back.onclick=function(){childViewId=null;render();};
   main.appendChild(back);
+  if(!S.children.some(function(c){return c.id===child.id;}))main.appendChild(el('div',{class:'arc-banner'},'📦 Archiwum'+(child.archiveYear?' – rok szkolny '+_esc(child.archiveYear):'')+' · dokumenty do wglądu i wydruku'));
   main.appendChild(renderKidHeader(child));
   const tabs=el('div',{class:'ktabs'});
   [['karta','📋','Karta','var(--c-start)'],['obs','👁️','Obserwacje','var(--c-dok)'],['health','🏥','Zdrowie','var(--c-zdr)'],['behavior','⚡','Zachowanie','var(--c-wyp)'],['accident','🚨','Wypadki','#FFD0C2'],['pickup','📞','Odbiór','var(--c-odb)'],['notes','📝','Notatki','var(--c-dzn)']].forEach(function(tab){var id=tab[0];
@@ -1674,8 +1744,8 @@ function renderChildObs(main, child){
     const pb=btn('🖨️','btn-pr',function(){printObs(child,o);});
     const eb=btn('✏️','btn-o btn-sm',function(){var d2=getObsDraft(child.id,o.id);obsFormData=d2?d2.data:_clone(o);obsFormActive=true;obsEditId=o.id;render();});
     const db=el('button',{style:'background:#FFF0F2;border:1px solid var(--r);color:var(--r);border-radius:8px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer'},'🗑️');
-    db.onclick=function(){confirmDelete('Usunąć tę obserwację?',function(){setLog("observations",child.id,(S.observations[child.id]||[]).filter(function(x){return x.id!==o.id;}));logChange('Usunięto obserwację: '+child.name);showToast('Obserwacja usunięta');render();});};
-    right.appendChild(pb);right.appendChild(eb);right.appendChild(db);
+    db.onclick=function(){confirmDelete('Usunąć tę obserwację?',function(){trashLog('observations',child,o,'Obserwacja');render();});};
+    right.appendChild(pb);right.appendChild(eb);if(isAdmin())right.appendChild(db);
     header.appendChild(right);
     card.appendChild(header);
     if(o.notes)card.appendChild(el('div',{style:'font-size:12px;color:var(--lt);font-style:italic'},'"'+o.notes+'"'));
@@ -1718,7 +1788,7 @@ function renderObsForm(main, child){
       card.appendChild(wrap);
     });
   });
-  card.appendChild(textarea('Uwagi',obsFormData.notes,function(v){obsFormData.notes=v;}));
+  var _on=textarea('Uwagi (nieobowiązkowe)',obsFormData.notes,function(v){obsFormData.notes=v;});_on.classList.add('no-req');card.appendChild(_on);
   const row=el('div',{class:'sticky-actions'});
   var _tot=ag.sections.reduce(function(a,s){return a+s.items.length;},0);
   var prog=el('div',{class:'obs-progress'});
@@ -1775,8 +1845,8 @@ function _renderHealthList(main,child,log){
     if(e.type==='objawy'){d.style.borderLeftColor='#F08A9B';}
     if(e.type==='telefon'){d.style.borderLeftColor='#E0566F';var pr=btn('🖨️ Drukuj zgłoszenie','btn-pr',function(){printUrgent(child,e);});pr.style.marginTop='6px';d.appendChild(pr);}
     const db=el('button',{style:'position:absolute;top:8px;right:8px;background:#FFF0F2;border:1px solid var(--r);color:var(--r);border-radius:6px;padding:3px 7px;font-size:11px;font-weight:700;cursor:pointer'},'🗑️');
-    db.onclick=function(){confirmDelete('Usunąć ten wpis?',function(){setLog("healthLog",child.id,(S.healthLog[child.id]||[]).filter(function(x){return x.id!==e.id;}));showToast('Wpis usunięty');render();});};
-    wrap.appendChild(d);wrap.appendChild(db);main.appendChild(wrap);
+    db.onclick=function(){confirmDelete('Usunąć ten wpis?',function(){trashLog('healthLog',child,e,'Wpis zdrowotny');render();});};
+    wrap.appendChild(d);if(isAdmin())wrap.appendChild(db);main.appendChild(wrap);
   });
 }
 
@@ -1804,8 +1874,8 @@ function renderChildBehavior(main, child){
     const d=el('div',{class:'log-entry',style:'border-left-color:var(--r);margin-bottom:0'});
     d.innerHTML='<div class="le-date">'+e.date+' · '+e.sig+'</div><div class="le-desc">'+e.desc+'</div>'+(e.reaction?'<div class="le-act">→ '+e.reaction+'</div>':'');
     const db=el('button',{style:'position:absolute;top:8px;right:8px;background:#FFF0F2;border:1px solid var(--r);color:var(--r);border-radius:6px;padding:3px 7px;font-size:11px;font-weight:700;cursor:pointer'},'🗑️');
-    db.onclick=function(){confirmDelete('Usunąć ten wpis?',function(){setLog("behaviorLog",child.id,(S.behaviorLog[child.id]||[]).filter(function(x){return x.id!==e.id;}));showToast('Wpis usunięty');render();});};
-    wrap.appendChild(d);wrap.appendChild(db);main.appendChild(wrap);
+    db.onclick=function(){confirmDelete('Usunąć ten wpis?',function(){trashLog('behaviorLog',child,e,'Zachowanie trudne');render();});};
+    wrap.appendChild(d);if(isAdmin())wrap.appendChild(db);main.appendChild(wrap);
   });
 }
 
@@ -1827,12 +1897,14 @@ function renderChildAccident(main, child){
     const td=el('div',{});td.innerHTML='<div style="font-weight:800">Wypadek '+(acc.length-i)+'</div><div style="font-size:12px;color:var(--lt)">'+a.date+' '+a.time+'</div>';
     header.appendChild(td);
     const br=el('div',{style:'display:flex;gap:6px'});
+    br.appendChild(btn('✏️ Korekta','btn-o btn-sm',function(){addCorrection('accidents',child,a);}));
     br.appendChild(btn('🖨️','btn-pr',function(){printAccident(child,a);}));
     const db=el('button',{style:'background:#FFF0F2;border:1px solid var(--r);color:var(--r);border-radius:8px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer'},'🗑️');
-    db.onclick=function(){confirmDelete('Usunąć protokół?',function(){setLog("accidents",child.id,(S.accidents[child.id]||[]).filter(function(x){return x.id!==a.id;}));logChange('Usunięto protokół: '+child.name);showToast('Usunięto');render();});};
-    br.appendChild(db);header.appendChild(br);
+    db.onclick=function(){confirmDelete('Usunąć protokół?',function(){trashLog('accidents',child,a,'Protokół powypadkowy');render();});};
+    if(isAdmin())br.appendChild(db);header.appendChild(br);
     card.appendChild(header);
-    card.appendChild(el('div',{style:'font-size:13px'},'<strong>Urazy:</strong> '+a.injuryType));
+    card.appendChild(el('div',{style:'font-size:13px'},'<strong>Urazy:</strong> '+_esc(a.injuryType||'')));
+    card.appendChild(el('div',{},_corrBox(a)+_byLine(a)));
     main.appendChild(card);
   });
 }
@@ -1848,7 +1920,7 @@ function renderAccidentForm(main, child){
   [['injuryDesc','Opis urazu'],['description','Opis wypadku i przyczyny'],['firstAid','Udzielona pomoc'],['witnesses','Świadkowie'],['preventiveMeasures','Środki zapobiegawcze']].forEach(function(f){var k=f[0],l=f[1];card.appendChild(textarea(l,accFormData[k],function(v){accFormData[k]=v;}));});
   const row=el('div',{class:'btn-row'});
   row.appendChild(btn('💾 Zapisz protokół','btn-r req-all',function(){
-    const entry=Object.assign({},accFormData,{id:uid()});
+    const entry=Object.assign({},accFormData,{id:uid()});_stampBy(entry);
     setLog("accidents",child.id,[entry].concat(S.accidents[child.id]||[]));
     logChange('Protokół powypadkowy: '+child.name);
     showToast('Protokół zapisany');
@@ -2143,6 +2215,7 @@ function renderDaily(main){
       const db=btn('🗑️','btn-r btn-sm',function(){
         confirmDelete('Usunąć dziennik z dnia '+d+'?',function(){
           var logs=Object.assign({},S.dailyLogs||{});
+          _trashPush({key:'dailyLogs',dk:k,entry:logs[k],label:'Dziennik dnia '+d+' — '+grp,childName:grp});
           delete logs[k];
           S.dailyLogs=logs;
           save(S);
@@ -2151,7 +2224,7 @@ function renderDaily(main){
           render();
         });
       });
-      btns.appendChild(ob);btns.appendChild(db);
+      btns.appendChild(ob);if(isAdmin())btns.appendChild(db);
       row.appendChild(btns);
       target.appendChild(row);
     }
@@ -2631,7 +2704,8 @@ function renderAdmin(main){
     ['terminy','📅','Terminy','Terminy obserwacji i ocen','#FFF4D9'],
     ['docs','📁','Dokumenty','Wszystkie formularze w jednym miejscu','#E8F3FA'],
     ['backup','💾','Kopie zapasowe','Codzienne kopie i przywracanie','#FDE8EF'],
-    ['log','📜','Historia zmian','Kto, co i kiedy zmienił','#F2F0EC']
+    ['log','📜','Historia zmian','Kto, co i kiedy zmienił','#F2F0EC'],
+    ['kosz','🗑️','Kosz','Usunięte dokumenty – podgląd i przywracanie','#FBE9E7']
   ];
   var cur=ADMIN_MENU.find(function(m){return m[0]===adminTab;});
   if(!cur){
@@ -2658,6 +2732,7 @@ function renderAdmin(main){
   else if(adminTab==='kadry') renderAdminKadry(main);
   else if(adminTab==='terminy') renderAdminTerminy(main);
   else if(adminTab==='docs') renderAdminDocs(main);
+  else if(adminTab==='kosz') renderAdminTrash(main);
   else if(adminTab==='backup') renderAdminBackup(main);
   else if(adminTab==='postepy') renderAdminProgress(main);
   else if(adminTab==='raporty') renderAdminReports(main);
@@ -3999,13 +4074,15 @@ function renderAdminChildren(main){
   if((S.childrenArchive||[]).length){
     const arc=el('div',{class:'card',style:'border-color:var(--a)'});
     arc.appendChild(el('div',{style:'font-weight:800;font-size:14px;margin-bottom:4px'},'🗄️ Archiwum dzieci ('+S.childrenArchive.length+')'));
-    arc.appendChild(el('div',{style:'font-size:12px;color:var(--lt);margin-bottom:8px'},'Dzieci, które były wcześniej w aplikacji, a nie ma ich na aktualnej liście. Jeśli dziecko nadal uczęszcza — przywróć je.'));
-    S.childrenArchive.forEach(function(ch){
+    arc.appendChild(el('div',{style:'font-size:12px;color:var(--lt);margin-bottom:8px'},'Rok szkolny kończy się 31 sierpnia. Od 1 września dzieci z datą zakończenia uczęszczania same trafiają do archiwum – razem z całą dokumentacją, do wglądu i wydruku. Jeśli dziecko wraca – przywróć je.'));
+    S.childrenArchive.slice().sort(function(a,b){return String(b.archiveYear||'').localeCompare(String(a.archiveYear||''))||a.name.localeCompare(b.name,'pl');}).forEach(function(ch){
       const r=el('div',{style:'display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--br)'});
-      r.appendChild(el('div',{style:'flex:1;font-size:13px'},'<b>'+_esc(ch.name)+'</b> <span style="color:var(--lt)">· '+_esc(ch.group||'')+'</span>'));
+      r.appendChild(el('div',{style:'flex:1;font-size:13px'},'<b>'+_esc(ch.name)+'</b> <span style="color:var(--lt)">· '+_esc(ch.group||'')+(ch.archiveYear?' · rok '+_esc(ch.archiveYear):'')+'</span>'));
+      r.appendChild(btn('👁️ Dokumenty','btn-o btn-sm',function(){childViewId=ch.id;childTab='karta';render();window.scrollTo(0,0);}));
       r.appendChild(btn('↩️ Przywróć','btn-o btn-sm',function(){
         if(S.children.find(function(c){return c.id===ch.id;})){showToast('To dziecko już jest na liście');return;}
-        setState({children:S.children.concat([ch]),childrenArchive:S.childrenArchive.filter(function(x){return x.id!==ch.id;})});
+        var back=Object.assign({},ch,{endDate:''});delete back.archivedAt;delete back.archiveYear;
+        setState({children:S.children.concat([back]),childrenArchive:S.childrenArchive.filter(function(x){return x.id!==ch.id;})});
         logChange('Przywrócono dziecko z archiwum: '+ch.name);showToast('Przywrócono: '+ch.name);render();
       }));
       arc.appendChild(r);
@@ -4210,10 +4287,10 @@ function renderChildPickup(main, child){
   r2.appendChild(inp('Osoba kontaktowana',form.contactName,function(v){return form.contactName=v;},{placeholder:'Mama / Tata / opiekun'}));
   r2.appendChild(inp('Numer telefonu',form.contactPhone,function(v){return form.contactPhone=v;},{type:'tel'}));
   card.appendChild(r2);
-  card.appendChild(textarea('Uwagi',form.notes,function(v){return form.notes=v;},{placeholder:'Dodatkowe informacje...'}));
+  var _pn=textarea('Uwagi (nieobowiązkowe)',form.notes,function(v){return form.notes=v;},{placeholder:'Dodatkowe informacje...'});_pn.classList.add('no-req');card.appendChild(_pn);
   const r3=el('div',{class:'row2'});
   var swW=el('div',{style:'flex:1'});swW.appendChild(sigControl('Podpis pracownika',form.sigWorker,child.group,function(v){form.sigWorker=v;}));r3.appendChild(swW);
-  r3.appendChild(inp('Podpis rodzica',form.sigParent,function(v){form.sigParent=v;}));
+  var _ps=inp('Podpis rodzica (nieobowiązkowe)',form.sigParent,function(v){form.sigParent=v;});_ps.classList.add('no-req');r3.appendChild(_ps);
   card.appendChild(r3);
   const btnRow=el('div',{class:'btn-row'});
   btnRow.appendChild(btn('💾 Zapisz','btn-p req-all',function(){
@@ -4239,10 +4316,10 @@ function renderChildPickup(main, child){
     const db=el('button',{style:'background:#FFF0F2;border:1px solid var(--r);color:var(--r);border-radius:6px;padding:3px 7px;font-size:11px;font-weight:700;cursor:pointer'},'🗑️');
     db.onclick=function(){
       if(!confirm('Usunąć to powiadomienie?'))return;
-      setLog("pickupLog",child.id,(S.pickupLog[child.id]||[]).filter(function(x){return x.id!==e.id;}));
+      trashLog('pickupLog',child,e,e.type==='telefon'?'Pilny telefon':'Powiadomienie o odbiorze');
       showToast('Usunięto');render();
     };
-    rowBtns.appendChild(pb);rowBtns.appendChild(db);
+    rowBtns.appendChild(pb);if(isAdmin())rowBtns.appendChild(db);
     wrap.appendChild(d);wrap.appendChild(rowBtns);
     main.appendChild(wrap);
   });
@@ -4285,7 +4362,7 @@ function renderChildNotes(main, child){
   card.appendChild(inp('Podpis pracownika',form.sig,function(v){form.sig=v;}));
   card.appendChild(btn('💾 Zapisz notatkę','btn-r req-all',function(){
     if(!form.desc)return;
-    const entry=Object.assign({},form,{id:uid()});
+    const entry=Object.assign({},form,{id:uid()});_stampBy(entry);
     setLog("childNotes",child.id,[entry].concat(S.childNotes[child.id]||[]));
     logChange('Notatka służbowa: '+child.name);
     showToast('Notatka zapisana');render();
@@ -4298,16 +4375,18 @@ function renderChildNotes(main, child){
     const d=el('div',{class:'log-entry',style:'border-left-color:var(--r);margin-bottom:0'});
     d.innerHTML='<div class="le-date">'+e.date+' · <strong style="color:var(--r)">'+e.type+'</strong> · '+e.sig+'</div>'+
       '<div class="le-desc">'+e.desc+'</div>'+
-      (e.actions?'<div class="le-act">→ '+e.actions+'</div>':'');
+      (e.actions?'<div class="le-act">→ '+e.actions+'</div>':'')+_corrBox(e)+_byLine(e);
+    d.style.paddingRight='100px';
     const rowBtns=el('div',{style:'position:absolute;top:6px;right:6px;display:flex;gap:4px'});
+    rowBtns.appendChild(btn('✏️','btn-o btn-sm',function(){addCorrection('childNotes',child,e);}));
     const pb=btn('🖨️','btn-pr',function(){printNote(child,e);});
     const db=el('button',{style:'background:#FFF0F2;border:1px solid var(--r);color:var(--r);border-radius:6px;padding:3px 7px;font-size:11px;font-weight:700;cursor:pointer'},'🗑️');
     db.onclick=function(){
       if(!confirm('Usunąć tę notatkę?'))return;
-      setLog("childNotes",child.id,(S.childNotes[child.id]||[]).filter(function(x){return x.id!==e.id;}));
+      trashLog('childNotes',child,e,'Notatka służbowa');
       showToast('Usunięto');render();
     };
-    rowBtns.appendChild(pb);rowBtns.appendChild(db);
+    rowBtns.appendChild(pb);if(isAdmin())rowBtns.appendChild(db);
     wrap.appendChild(d);wrap.appendChild(rowBtns);
     main.appendChild(wrap);
   });
@@ -4322,7 +4401,7 @@ function printNote(child, e){
     '<div class="f"><div class="fl">Rodzaj notatki</div><div class="fv" style="color:red;font-weight:bold">'+e.type+'</div></div></div>'+
     '<div class="fl">Opis sytuacji / obserwacji</div><div class="fta" style="min-height:80px">'+e.desc+'</div>'+
     '<div class="fl">Podjęte działania</div><div class="fta">'+e.actions+'</div>'+
-    '<div class="sig-row"><div class="sig-box">'+e.sig+'<br>Podpis pracownika</div><div class="sig-box">Podpis kierownika/dyrektora</div></div>'+
+    _corrHtml(e)+'<div class="sig-row"><div class="sig-box">'+e.sig+'<br>Podpis pracownika</div><div class="sig-box">Podpis kierownika/dyrektora</div></div>'+
     '<div style="font-size:9pt;color:#888;margin-top:12px;text-align:center">Dokument sporządzony zgodnie z Polityką ochrony dzieci przed krzywdzeniem w Zesp&oacute;le &Zdot;&lstrok;obk&oacute;w T&eogon;czowy Domek</div>'
   );
 }
@@ -4334,6 +4413,7 @@ function ensureStateFields(){
   if(!S.observations)S.observations={};
   if(!S.healthLog)S.healthLog={};
   if(!S.behaviorLog)S.behaviorLog={};
+  if(!Array.isArray(S.trash))S.trash=[];
   if(!S.accidents)S.accidents={};
   if(!S.dailyLogs)S.dailyLogs={};
   if(!S.employeeEvals)S.employeeEvals={};

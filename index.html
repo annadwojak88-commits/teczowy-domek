@@ -3152,7 +3152,7 @@ function _stdChildRow(r,child){
 }
 
 // ── od rodziców: formularz online (skargi, wnioski) i ankieta ──
-var STD_PUB_URL='https://annadwojak88-commits.github.io/teczowy-domek/rodzice.html';
+var STD_PUB_URL='https://teczowy-domek.com.pl/zgloszenia/';
 function _stdPubMsgs(){return _stdPub.filter(function(x){return x.kind==='pub_msg';}).sort(function(a,b){return String(b.ts).localeCompare(String(a.ts));});}
 function _stdPubSurveys(yr){return _stdPub.filter(function(x){return x.kind==='pub_survey'&&(!yr||x.year===yr);});}
 function _stdPubCard(main){
@@ -3160,10 +3160,13 @@ function _stdPubCard(main){
   var c=el('div',{class:'card'});c.appendChild(el('div',{class:'card-h'},'📥 Od rodziców (formularz online)'));
   c.appendChild(_stdTile('📮','Uwagi, wnioski i skargi z formularza',nw?nw+' '+(nw===1?'nowe zgłoszenie':'nowe zgłoszenia')+' – przejrzyj':'brak nowych zgłoszeń',nw?'late':'done',function(){_stdGo('inbox');}));
   c.appendChild(_stdTile('📊','Ankieta satysfakcji online – '+yr,(_stdSurveyOpen?'otwarta · ':'zamknięta · ')+sv+' '+(sv===1?'odpowiedź':'odpowiedzi'),_stdSurveyOpen?'todo':'',function(){_stdGo('survey');}));
-  var lk=el('div',{class:'std-link-box'});lk.innerHTML='<div class="muted" style="margin-bottom:6px">Link dla rodziców (wyślij w aplikacji dla rodziców lub wydrukuj):</div><code>'+STD_PUB_URL+'</code>';
-  var r=el('div',{class:'std-row',style:'margin-top:8px'});
-  r.appendChild(btn('📋 Kopiuj link','btn-o btn-sm',function(){try{navigator.clipboard.writeText(STD_PUB_URL);showToast('Skopiowano ✓');}catch(e){prompt('Skopiuj link:',STD_PUB_URL);}}));
-  if(navigator.share)r.appendChild(btn('📤 Udostępnij','btn-o btn-sm',function(){navigator.share({title:'Tęczowy Domek – dla rodziców',url:STD_PUB_URL}).catch(function(){});}));
+  var lk=el('div',{class:'std-link-box'});lk.innerHTML='<div class="muted" style="margin-bottom:6px">Linki dla rodziców (na stronie żłobka):</div>';
+  var r=el('div',{});
+  [['📊 Ankieta','https://teczowy-domek.com.pl/ankieta/'],['💬 Uwagi, wnioski, skargi','https://teczowy-domek.com.pl/zgloszenia/']].forEach(function(L){
+    var row=el('div',{class:'std-row',style:'margin:6px 0'});row.appendChild(el('code',{style:'flex:1;min-width:0'},'<b>'+L[0]+':</b> '+L[1]));
+    row.appendChild(btn('📋 Kopiuj','btn-o btn-sm',function(){try{navigator.clipboard.writeText(L[1]);showToast('Skopiowano ✓');}catch(e){prompt('Skopiuj link:',L[1]);}}));
+    if(navigator.share)row.appendChild(btn('📤','btn-o btn-sm',function(){navigator.share({title:'Tęczowy Domek',url:L[1]}).catch(function(){});}));
+    r.appendChild(row);});
   lk.appendChild(r);c.appendChild(lk);main.appendChild(c);
 }
 function _stdRenderInbox(main){
@@ -3192,7 +3195,7 @@ function _stdRenderSurvey(main){
   var yr=_stdYear(),list=_stdPubSurveys(yr),st=_stdSurveyStats(list);
   main.appendChild(el('div',{class:'section-title'},'📊 Ankieta rodziców – '+yr));
   var c=el('div',{class:'card'});
-  c.appendChild(el('div',{class:'muted',style:'margin-bottom:10px'},_stdSurveyOpen?'Ankieta jest <b>otwarta</b> – rodzice mogą ją wypełniać pod linkiem dla rodziców. Odpowiedzi są anonimowe.':'Ankieta jest <b>zamknięta</b>. Otwórz ją (np. w maju), wyślij rodzicom link i zamknij po 2 tygodniach.'));
+  c.appendChild(el('div',{class:'muted',style:'margin-bottom:10px'},_stdSurveyOpen?'Ankieta jest <b>otwarta</b> – rodzice wypełniają ją na stronie <b>teczowy-domek.com.pl/ankieta</b>. Odpowiedzi są anonimowe.':'Ankieta jest <b>zamknięta</b>. Otwórz ją (np. w maju), wyślij rodzicom link i zamknij po 2 tygodniach.'));
   c.appendChild(btn(_stdSurveyOpen?'🔒 Zamknij ankietę':'🔓 Otwórz ankietę dla rodziców','btn-p full',function(){var v=_stdSurveyOpen?'':yr;
     _rpc('td_priv_cfg',{p_token:_session.token,p_key:'survey_open',p_value:v}).then(function(){_stdSurveyOpen=v||null;logChange(v?'Otwarto ankietę rodziców':'Zamknięto ankietę rodziców');render();}).catch(function(){showToast('⚠️ Brak połączenia');});}));
   main.appendChild(c);

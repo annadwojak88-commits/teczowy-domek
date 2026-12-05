@@ -466,6 +466,7 @@ body.has-nav button.req-all,body.has-nav .btn-row:has(.req-all){bottom:86px}
 .std-tab span{font-size:19px}.std-tab.on{background:#EEF3FF;color:var(--p)}
 .std-tab i{position:absolute;top:3px;right:8px;background:#E8526A;color:#fff;font-style:normal;font-size:10.5px;min-width:17px;height:17px;border-radius:99px;display:flex;align-items:center;justify-content:center;padding:0 4px}
 .std-lh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.std-ex{margin-top:12px;border-top:1px dashed var(--br);padding-top:10px}.std-ex summary{cursor:pointer;font-weight:800;font-size:13.5px;color:var(--p)}
 </style>
 </head>
 <body>
@@ -1487,7 +1488,7 @@ function renderBottomNav(){
   const nav=el('div',{class:'bottom-nav'});
   var moreTabs=['birthdays','terminy','photos','occupancy'];
   var isMoreActive=moreTabs.indexOf(currentTab)>=0;
-  const mainTabs=[['home','🏠','Start'],['children','👶','Dzieci'],['daily','📅','Dziennik'],['staff','👩','Pracownicy'],['standardy','📘','Standardy']];
+  const mainTabs=[['home','🏠','Start'],['children','👶','Dzieci'],['daily','📅','Dziennik'],['staff','👩','Pracownicy']];if(isAdmin()||_stdIn(S.currentUser.id))mainTabs.push(['standardy','📘','Standardy']);
   if(isAdmin()){mainTabs.push(['admin','⚙️','Admin']);}
   mainTabs.push(['more','⋯','Więcej']);
   mainTabs.forEach(function(tab){var id=tab[0],icon=tab[1],label=tab[2];
@@ -2383,8 +2384,8 @@ var STD_K={
  owe_y:{ic:'🔄',t:'Roczna analiza i konsultacja Planu OWE',s:'Analiza Planu OWE',std:'11.2, 16.7',who:'dir'}
 };
 function _stdF(kind){
-  var opiek=function(){return (S.users||[]).filter(function(u){return u.role==='opiekun';}).map(function(u){return [u.id,userSig(u)];});};
-  var allU=function(){return (S.users||[]).map(function(u){return [u.id,userSig(u)+(u.role==='admin'?' (dyrektor)':'')];});};
+  var opiek=function(){return _stdEmps().map(function(u){return [u.id,userSig(u)];});};
+  var allU=function(){return (S.users||[]).filter(function(u){return u.role==='admin'||_stdIn(u.id);}).map(function(u){return [u.id,userSig(u)+(u.role==='admin'?' (dyrektor)':'')];});};
   var grp=function(){return (S.groups||['Grupa 1','Grupa 2']).map(function(g){return [g,g];});};
   var yrs=function(){var y=+_stdYear().slice(0,4);return [y-1,y,y+1].map(function(v){var l=v+'/'+String(v+1).slice(2);return [l,l];});};
   var conc={k:'wnioski',t:'ta',l:'Wnioski końcowe – co robię dobrze, co chcę zmienić',h:'To jest najważniejsza część: wnioski muszą być udokumentowane.'};
@@ -2413,7 +2414,9 @@ function _stdYear(d){return _schoolYearOf(d||today());}
 function _stdAll(){var m=S.stdDocs||{};return Object.keys(m).map(function(k){return m[k];}).filter(Boolean);}
 function _stdList(kind,fn){return _stdAll().filter(function(r){return r.kind===kind&&(!fn||fn(r));}).sort(function(a,b){return String(b.data.date||b.data.month||b.ts||'').localeCompare(String(a.data.date||a.data.month||a.ts||''));});}
 function _stdRecYear(r){var d=r.data||{};return d.year||_stdYear(d.date||(d.month?d.month+'-01':'')||String(r.ts||'').slice(0,10));}
-function _stdEmps(){return (S.users||[]).filter(function(u){return u.role==='opiekun';});}
+function _stdExcl(){var c=S.stdCfg||{};return c.excl||['oblk72t8','ohd1xyjx'];}
+function _stdIn(uid){return _stdExcl().indexOf(uid)<0;}
+function _stdEmps(){return (S.users||[]).filter(function(u){return u.role==='opiekun'&&_stdIn(u.id);});}
 function _stdU(id){return (S.users||[]).find(function(u){return u.id===id;});}
 function _stdSave(rec){var m=Object.assign({},S.stdDocs||{});m[rec.id]=rec;setState({stdDocs:m});}
 function _stdCfg(){var c=S.stdCfg||{};var y=+_stdYear().slice(0,4);var def=y===2026?'2027-01-31':(y+'-09-30');return {saDue:(c.saDue&&c.saDue.y===_stdYear())?c.saDue.d:def,oweFrom:c.oweFrom||'2026-12'};}
@@ -2457,7 +2460,7 @@ function _stdBacklog(){
     _stdList('complaint',function(r){return !r.data.odp;}).forEach(function(r){var due=_stdComplaintDue(r),d=_stdDays(today(),due);if(d<=3)out.push({ic:'📮',t:'Odpowiedź na '+({skarga:'skargę',wniosek:'wniosek',uwaga:'uwagę'}[r.data.rodzaj]||'zgłoszenie')+' z '+_fmtDatePL(r.data.date),s:d<0?'termin minął '+_fmtDatePL(due):'termin '+_fmtDatePL(due),red:true,go:function(){_stdOpenForm('complaint',null,r);}});});
     var lt=_stdList('team')[0];if(!lt||_stdDays(lt.data.date,today())>35)out.push({ic:'🤝',t:'Spotkanie zespołu',s:lt?'ostatnie '+_fmtDatePL(lt.data.date)+' – zapisz kolejne':'zapisz pierwsze spotkanie zespołu',red:false,go:function(){_stdOpenForm('team');}});
   } else {
-    var me=_stdU(S.currentUser.id)||S.currentUser;
+    var me=_stdU(S.currentUser.id)||S.currentUser;if(!_stdIn(me.id))return [];
     _stdEmpTasks(me).forEach(function(t){if(t.red||t.k==='fb'||t.soon)out.push(t);});
     _stdGroupTasks(S.currentUser.group).forEach(function(t){out.push(t);});
   }
@@ -2470,6 +2473,7 @@ function renderStandardy(main){
   S.stdDocs=S.stdDocs||{};
   if(stdForm){_stdRenderForm(main);return;}
   if(stdView==='view'&&stdViewRec){var r=(S.stdDocs||{})[stdViewRec];if(r){_stdRenderView(main,r);return;}stdView='home';}
+  if(!isAdmin()&&!_stdIn(S.currentUser.id)){main.appendChild(el('div',{class:'section-title'},'📘 Standardy opieki'));main.appendChild(el('div',{class:'card muted'},'Standardy opieki dotyczą opiekunek – nie masz tu zadań do wypełnienia. 🌈'));return;}
   if(stdView==='list'&&stdListKind){_stdRenderList(main,stdListKind);return;}
   if(!isAdmin()&&(stdView==='audit'||stdView==='sigs'))stdView='home';
   main.appendChild(el('div',{class:'section-title'},'📘 Standardy opieki'));
@@ -2546,6 +2550,12 @@ function _stdRenderDir(main){
   cr.appendChild(el('span',{class:'muted'},'Termin samoocen:'));cr.appendChild(di);
   cr.appendChild(btn('Zmień','btn-o btn-sm',function(){if(!di.value)return;setState({stdCfg:Object.assign({},S.stdCfg||{},{saDue:{y:yr,d:di.value}})});showToast('Termin zapisany ✓');render();}));
   pcard.appendChild(cr);
+  var ex=el('details',{class:'std-ex'});ex.appendChild(el('summary',{},'⚙️ Kto podlega standardom (opiekunki)'));
+  ex.appendChild(el('div',{class:'muted',style:'margin:6px 0'},'Odznacz osoby, które nie są opiekunkami – nie będą miały samoocen, podpisów ani zaległości w standardach.'));
+  (S.users||[]).filter(function(u){return u.role==='opiekun';}).forEach(function(u){var l=el('label',{class:'std-chk',style:'margin:6px 0'});var c=el('input',{type:'checkbox'});c.checked=_stdIn(u.id);
+    c.onchange=function(){var e=_stdExcl().slice(),i=e.indexOf(u.id);if(c.checked&&i>=0)e.splice(i,1);if(!c.checked&&i<0)e.push(u.id);setState({stdCfg:Object.assign({},S.stdCfg||{},{excl:e})});render();};
+    l.appendChild(c);l.appendChild(el('span',{},_esc(userSig(u))+' <small class="muted">'+_esc(u.group||'')+'</small>'));ex.appendChild(l);});
+  pcard.appendChild(ex);
   main.appendChild(pcard);
   // grupy
   var gcard=el('div',{class:'card'});gcard.appendChild(el('div',{class:'card-h'},'🗓️ Grupy – weryfikacja Planu OWE i zebrania'));
@@ -2860,7 +2870,7 @@ function _stdRenderAcks(main){
 }
 function _stdRenderSigs(main){
   main.appendChild(el('div',{class:'muted',style:'margin:-6px 0 12px'},'Gdy zmienisz dokument, kliknij „Nowa wersja” – wszyscy będą musieli potwierdzić go ponownie. Wydrukowaną listę możesz podpisać i dołączyć do akt.'));
-  var users=(S.users||[]).filter(function(u){return u.role==='opiekun';});
+  var users=_stdEmps();
   STD_ACK.forEach(function(doc){
     var c=el('div',{class:'card'});c.appendChild(el('div',{class:'card-h'},'📄 '+_esc(doc.t)+' <span class="badge">std '+doc.std+'</span>'));
     users.forEach(function(u){var a=_stdAckOk(u.id,doc.k);var r=el('div',{class:'std-hrow'});r.innerHTML='<span>'+_esc(userSig(u))+'</span><b style="color:'+(a?'#2E7D4F':'#A3263A')+'">'+(a?'✓ '+_fmtDatePL(a.date):'brak')+'</b>';c.appendChild(r);});
@@ -4437,7 +4447,7 @@ function renderHomeTiles(main){
   t(zal.length?'#FFD9D0':'var(--c-odb)','⏰',isAdmin()?'Zaległości zespołu':'Moje zaległości',zal.length?('kliknij, żeby zobaczyć listę'):'brak zaległości – super! 🌈',zal.length?String(zal.length):'',zal.length>0,
     function(){window._zalOpen=!window._zalOpen;render();});
   // standardy
-  try{var _sb=_stdBacklog(),_sn=_sb.length;t('#E4ECFF','📘','Standardy',_sn?(_sn+' '+(_sn===1?'sprawa czeka':(_sn%10>=2&&_sn%10<=4&&(_sn%100<12||_sn%100>14))?'sprawy czekają':'spraw czeka')):'wszystko na bieżąco ✓',_sn?String(_sn):'',_sb.some(function(x){return x.red;}),function(){currentTab='standardy';stdView='home';stdForm=null;render();window.scrollTo(0,0);});}catch(e){}
+  try{var _sb=_stdBacklog(),_sn=_sb.length;if(isAdmin()||_stdIn(u.id))t('#E4ECFF','📘','Standardy',_sn?(_sn+' '+(_sn===1?'sprawa czeka':(_sn%10>=2&&_sn%10<=4&&(_sn%100<12||_sn%100>14))?'sprawy czekają':'spraw czeka')):'wszystko na bieżąco ✓',_sn?String(_sn):'',_sb.some(function(x){return x.red;}),function(){currentTab='standardy';stdView='home';stdForm=null;render();window.scrollTo(0,0);});}catch(e){}
   // urodziny dziś
   var mm=new Date().getMonth()+1,dd=new Date().getDate();
   var bd=visibleChildren().filter(function(c){if(!c.dob)return false;var p=c.dob.split('-');return +p[1]===mm&&+p[2]===dd;});

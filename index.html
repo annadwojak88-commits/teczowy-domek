@@ -357,6 +357,8 @@ input[type=checkbox]{width:22px!important;height:22px!important;accent-color:var
 .dv-bar{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#fff;border-bottom:1px solid var(--br);padding-top:max(10px,env(safe-area-inset-top))}
 .dv-title{flex:1;font-weight:800;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dv-frame{flex:1;border:0;width:100%;background:#fff}
+.req-miss{outline:2.5px solid #E0566F!important;outline-offset:2px;border-radius:10px;background:#FFF3F5!important}
+.toast.toast-warn{background:#E0566F!important;color:#fff!important}
 </style>
 </head>
 <body>
@@ -797,7 +799,38 @@ function setState(patch){
 function setLog(key,id,arr){var p={};p[key]=Object.assign({},S[key]||{});p[key][id]=arr;setState(p);}
 function isAdmin(){return S.currentUser&&S.currentUser.role==='admin'}
 function visibleChildren(){return isAdmin()?S.children:S.children.filter(function(c){return c.group===S.currentUser.group;});}
-function logChange(action){if(!S.currentUser)return;setState({changeLog:[{ts:new Date().toISOString(),user:S.currentUser.name,action:action}].concat(S.changeLog).slice(0,200)})}
+function logChange(action){if(!S.currentUser)return;setState({changeLog:[{ts:new Date().toISOString(),user:mySig(),action:action}].concat(S.changeLog).slice(0,200)})}
+
+// ── WYMAGANE POLA: dokumentu nie da się zapisać, dopóki wszystko nie jest wypełnione ──
+function _reqMissing(scope){
+  var miss=[],radios={};
+  Array.prototype.forEach.call(scope.querySelectorAll('input,textarea,select'),function(f){
+    if(f.disabled||f.readOnly||f.offsetParent===null||f.closest('.no-req'))return;
+    var t=(f.type||'').toLowerCase();
+    if(t==='checkbox'||t==='button'||t==='submit'||t==='hidden'||t==='file')return;
+    if(t==='radio'){var n=f.name||'_';if(!radios[n])radios[n]={els:[],ok:false};radios[n].els.push(f);if(f.checked)radios[n].ok=true;return;}
+    if(!String(f.value||'').trim())miss.push(f);
+  });
+  Object.keys(radios).forEach(function(n){if(!radios[n].ok){var w=radios[n].els[0].closest('label');miss.push(w&&w.parentNode?w.parentNode:radios[n].els[0]);}});
+  Array.prototype.forEach.call(scope.querySelectorAll('[data-req-rating]'),function(g){
+    if(g.offsetParent===null)return;
+    var ok=g.querySelector('[class*="sel-"],.sc-btn.a1,.sc-btn.a2,.sc-btn.a3')||(g.textContent||'').indexOf('★')!==-1;
+    if(!ok)miss.push(g);
+  });
+  return miss;
+}
+document.addEventListener('click',function(e){
+  var b=e.target&&e.target.closest?e.target.closest('button.req-all'):null;if(!b)return;
+  var scope=b.closest('[data-req-scope]')||b.closest('.card')||b.closest('.main');if(!scope)return;
+  Array.prototype.forEach.call(scope.querySelectorAll('.req-miss'),function(x){x.classList.remove('req-miss');});
+  var miss=_reqMissing(scope);
+  if(!miss.length)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  miss.forEach(function(x){x.classList.add('req-miss');
+    var clr=function(){x.classList.remove('req-miss');};x.addEventListener('input',clr,{once:true});x.addEventListener('change',clr,{once:true});x.addEventListener('click',clr,{once:true});});
+  try{miss[0].scrollIntoView({behavior:'smooth',block:'center'});}catch(_e){}
+  showToast('⚠️ Uzupełnij wszystkie pola – brakuje: '+miss.length);
+},true);
 
 // ── PRINT ─────────────────────────────────────────────────────────────────────
 var PRINT_CSS = '@page{size:A4;margin:18mm 15mm}*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial,sans-serif;font-size:11pt;color:#111}h1{font-size:14pt;font-weight:bold;text-align:center;margin-bottom:4px}h2{font-size:11pt;text-align:center;color:#444;margin-bottom:14px}h3{font-size:10pt;font-weight:bold;background:#eee;padding:4px 8px;margin:12px 0 6px;border-left:4px solid #555;text-transform:uppercase}.logo-row{text-align:center;margin-bottom:10px}.divider{border:none;border-top:1px solid #ccc;margin:8px 0}table{width:100%;border-collapse:collapse;margin-bottom:10px}th{background:#ddd;font-weight:bold;font-size:9.5pt;padding:5px 6px;border:1px solid #bbb}td{padding:4px 6px;border:1px solid #ccc;font-size:9.5pt;vertical-align:top}tr:nth-child(even) td{background:#f9f9f9}.fr{display:flex;gap:14px;margin-bottom:8px}.f{flex:1}.fl{font-size:9pt;color:#555;margin-bottom:2px;font-weight:bold}.fv{border-bottom:1px solid #999;min-height:18px;font-size:10pt;padding-bottom:2px}.fta{border:1px solid #ccc;min-height:36px;padding:4px;font-size:10pt;width:100%;margin-bottom:8px}.sig-row{display:flex;gap:30px;margin-top:20px}.sig-box{flex:1;border-top:1px solid #999;padding-top:4px;font-size:9pt;text-align:center;color:#555}.bw{background:#c8f7d8;padding:1px 5px;border-radius:3px;font-size:9pt;font-weight:bold}.bp{background:#fdebc8;padding:1px 5px;border-radius:3px;font-size:9pt;font-weight:bold}.bn{background:#fdd0d5;padding:1px 5px;border-radius:3px;font-size:9pt;font-weight:bold}.bb{background:#eee;padding:1px 5px;border-radius:3px;font-size:9pt}.total-box{text-align:center;border:2px solid #333;padding:10px;margin:12px 0}.total-num{font-size:24pt;font-weight:bold}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}';
@@ -876,8 +909,8 @@ function printDiagnosis(emp, e){
   var ta=function(l,v){return v?'<div class="fl">'+l+'</div><div class="fta">'+(v||'—')+'</div>':'';};
   var yn=function(l,v){return v?'<div class="f"><div class="fl">'+l+'</div><div class="fv">'+(v||'—')+'</div></div>':'';};
   var sec=function(t){return '<h3 style="margin:14px 0 6px;color:#3A6FD8;font-size:11pt;border-bottom:1px solid #dde">'+t+'</h3>';};
-  printDoc('Diagnoza obszarów – '+emp.name,
-    '<h1>Diagnoza obszarów wymagających poprawy</h1><h2>'+emp.name+' | '+emp.group+' | Data: '+e.date+'</h2>'+
+  printDoc('Diagnoza obszarów – '+userSig(emp),
+    '<h1>Diagnoza obszarów wymagających poprawy</h1><h2>'+userSig(emp)+' | '+emp.group+' | Data: '+e.date+'</h2>'+
     sec('I. Planowanie i realizacja')+
     ta('Planowanie i monitorowanie pracy',e.q_planning)+
     yn('Koncepcja pracy uwzględnia potrzeby dzieci',e.q_concept)+
@@ -932,8 +965,8 @@ function printDailyMulti(grp, keys){
 function printEval(emp, e){
   const ta = function(l,v){return v?'<div class="fl">'+l+'</div><div class="fta">'+(v||'—')+'</div>':'';};
   const sec = function(t){return '<h3 style="margin:16px 0 6px;color:#3A6FD8;font-size:11pt;border-bottom:1px solid #dde">'+t+'</h3>';};
-  printDoc('Samoocena – '+emp.name,
-    '<h1>Karta Samooceny Opiekuna</h1><h2>'+emp.name+' | '+emp.group+' | Data: '+e.date+'</h2>'+
+  printDoc('Samoocena – '+userSig(emp),
+    '<h1>Karta Samooceny Opiekuna</h1><h2>'+userSig(emp)+' | '+emp.group+' | Data: '+e.date+'</h2>'+
     sec('I. Praca z dziećmi')+
     ta('Opis grupy i ogólna atmosfera',e.situation)+
     ta('Reagowanie na indywidualne potrzeby dzieci',e.childNeeds)+
@@ -968,8 +1001,8 @@ function printCriteria(emp, scores, total, date){
     const sb = s===1?'<span class="bn">1</span>':s===2?'<span class="bp">2</span>':s===3?'<span class="bw">3</span>':'—';
     return '<tr><td style="width:20px;text-align:center">'+(i+1)+'</td><td>'+c+'</td><td style="text-align:center;width:40px">'+sb+'</td></tr>';
   }).join('');
-  printDoc('Ocena kryteriów – '+emp.name,
-    '<h1>Arkusz Oceny Pracy Opiekuna</h1><h2>'+emp.name+' | '+emp.group+' | Data: '+date+'</h2>'+
+  printDoc('Ocena kryteriów – '+userSig(emp),
+    '<h1>Arkusz Oceny Pracy Opiekuna</h1><h2>'+userSig(emp)+' | '+emp.group+' | Data: '+date+'</h2>'+
     '<div style="font-size:9pt;color:#555;text-align:center;margin-bottom:8px">Skala: 1 = nie spełnia | 2 = spełnia częściowo | 3 = spełnia w pełni</div>'+
     '<table><thead><tr><th style="width:20px">#</th><th>Kryterium</th><th style="width:40px;text-align:center">Pkt</th></tr></thead><tbody>'+rows+'</tbody></table>'+
     '<div class="total-box" style="background:'+gbg+'"><div class="total-num">'+total+' pkt</div><div>Ocena końcowa: <strong>'+grade+'</strong></div>'+
@@ -983,7 +1016,8 @@ let _toastTimer;
 function showToast(msg){
   let t=document.querySelector('.toast');
   if(t)t.remove();
-  t=el('div',{class:'toast'},'✅ '+msg);
+  var warn=/^⚠️/.test(msg);
+  t=el('div',{class:'toast'+(warn?' toast-warn':'')},warn?msg:'✅ '+msg);
   document.body.appendChild(t);
   clearTimeout(_toastTimer);
   _toastTimer=setTimeout(function(){if(t)t.remove();},2500);
@@ -1177,9 +1211,9 @@ function renderLogin(app){
   if(!loginList.length){card.appendChild(el('div',{style:'text-align:center;color:var(--lt);font-size:13px;padding:16px'},_isOnline?'⏳ Wczytywanie listy pracowników…':'⚠️ Brak połączenia z internetem — logowanie wymaga połączenia.'));}
   var ls={};loginList.filter(function(u){return ls[u.id]?false:(ls[u.id]=true);}).forEach(function(u){
     const b=el('button',{class:'user-btn'});
-    const av=el('div',{class:'avatar'},u.name[0]);
+    const av=el('div',{class:'avatar'},userSig(u)[0]);
     const info=el('div',{});
-    info.appendChild(el('div',{class:'un'},u.name));
+    info.appendChild(el('div',{class:'un'},userSig(u)));
     info.appendChild(el('div',{class:'ur'},u.role==='admin'?'Dyrektor':'🌸 Opiekunka · '+u.group));
     b.appendChild(av);b.appendChild(info);
     b.onclick=function(){
@@ -1227,8 +1261,8 @@ function renderTopbar(){
   const right=el('div',{class:'topbar-right'});
   const info=el('div',{class:'user-info'});
   var syncDot=_isOnline?'<span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#52C97B;margin-right:3px;vertical-align:middle"></span>online':'<span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#F4A94E;margin-right:3px;vertical-align:middle"></span>offline';
-  info.innerHTML='<strong>'+u.name+'</strong><span style="font-size:10px">'+syncDot+'</span> '+(isAdmin()?'Dyrektor':u.group);
-  const av=el('div',{class:'avatar'},u.name[0]);
+  info.innerHTML='<strong>'+_esc(mySig())+'</strong><span style="font-size:10px">'+syncDot+'</span> '+(isAdmin()?'Dyrektor':u.group);
+  const av=el('div',{class:'avatar'},mySig()[0]);
   const lb=el('button',{class:'logout-btn'},'Wyloguj');
   lb.onclick=function(){
     flushSave();
@@ -1566,7 +1600,7 @@ function renderObsForm(main, child){
     sec.items.forEach(function(item,ii){
       const wrap=el('div',{class:'obs-item'});
       wrap.appendChild(el('div',{class:'obs-item-lbl'},(ii+1)+'. '+item));
-      const btns=el('div',{class:'lvl-btns'});
+      const btns=el('div',{class:'lvl-btns','data-req-rating':'1'});
       LEVELS.forEach(function(lv){
         const key=si+'_'+ii, lk=LEVEL_KEY[lv];
         const b=el('button',{class:'lvl-btn'+(obsFormData.scores[key]===lv?' sel-'+lk:'')},lv);
@@ -1589,7 +1623,7 @@ function renderObsForm(main, child){
   function _updProg(){var n=Object.keys(obsFormData.scores||{}).length;prog.innerHTML='Wypełniono '+n+' z '+_tot+(n===_tot?' ✓':'')+'<div class="bar"><i style="width:'+Math.round(n/_tot*100)+'%"></i></div>';}
   _updProg();card.addEventListener('click',function(){setTimeout(_updProg,0);});
   row.appendChild(prog);
-  row.appendChild(btn('💾 Zapisz obserwację','btn-p',function(){
+  row.appendChild(btn('💾 Zapisz obserwację','btn-p req-all',function(){
     if(obsEditId){
       setState(function(s){const list=(s.observations[child.id]||[]).map(function(o){return o.id===obsEditId?Object.assign({},o,obsFormData,{id:obsEditId}):o;});setLog("observations",child.id,list);return S;});
       showToast('Obserwacja zaktualizowana');
@@ -1617,7 +1651,7 @@ function renderChildHealth(main, child){
   card.appendChild(textarea('Działania / decyzje',form.action,function(v){form.action=v;}));
   card.appendChild(sigControl('Podpis',form.sig,child.group,function(v){form.sig=v;}));
   var row=el('div',{class:'btn-row'});
-  row.appendChild(btn('💾 Zapisz zgłoszenie','btn-p',function(){
+  row.appendChild(btn('💾 Zapisz zgłoszenie','btn-p req-all',function(){
     if(!form.desc.trim()){showToast('Opisz objawy');return;}
     const entry=Object.assign({},form,{id:uid(),type:'objawy'});_stampBy(entry);
     setLog("healthLog",child.id,[entry].concat(S.healthLog[child.id]||[]));
@@ -1653,7 +1687,7 @@ function renderChildBehavior(main, child){
   card.appendChild(textarea('Opis zachowania',form.desc,function(v){return form.desc=v;}));
   card.appendChild(textarea('Reakcja / działanie',form.reaction,function(v){form.reaction=v;}));
   card.appendChild(sigControl('Podpis',form.sig,child.group,function(v){form.sig=v;}));
-  card.appendChild(btn('💾 Dodaj wpis','btn-p',function(){
+  card.appendChild(btn('💾 Dodaj wpis','btn-p req-all',function(){
     if(!form.desc)return;
     const entry=Object.assign({},form,{id:uid()});_stampBy(entry);
     setLog("behaviorLog",child.id,[entry].concat(S.behaviorLog[child.id]||[]));
@@ -1678,7 +1712,7 @@ let accFormActive=false, accFormData={};
 function renderChildAccident(main, child){
   if(accFormActive){renderAccidentForm(main,child);return;}
   const nb=btn('🚨 Nowy protokół powypadkowy','btn-r',function(){
-    accFormData={date:today(),time:'',injuryType:'',injuryDesc:'',firstAid:'',place:'',activityType:'',description:'',supervisor:'',supervisorPresent:'',witnesses:'',preventiveMeasures:'',team1:S.currentUser.name,team2:''};
+    accFormData={date:today(),time:'',injuryType:'',injuryDesc:'',firstAid:'',place:'',activityType:'',description:'',supervisor:'',supervisorPresent:'',witnesses:'',preventiveMeasures:'',team1:mySig(),team2:''};
     accFormActive=true;render();
   });
   nb.style.marginBottom='14px';
@@ -1711,7 +1745,7 @@ function renderAccidentForm(main, child){
   fields.forEach(function(f){var k=f[0],l=f[1],t=f[2];card.appendChild(inp(l,accFormData[k],function(v){accFormData[k]=v;},{type:t||'text'}));});
   [['injuryDesc','Opis urazu'],['description','Opis wypadku i przyczyny'],['firstAid','Udzielona pomoc'],['witnesses','Świadkowie'],['preventiveMeasures','Środki zapobiegawcze']].forEach(function(f){var k=f[0],l=f[1];card.appendChild(textarea(l,accFormData[k],function(v){accFormData[k]=v;}));});
   const row=el('div',{class:'btn-row'});
-  row.appendChild(btn('💾 Zapisz protokół','btn-r',function(){
+  row.appendChild(btn('💾 Zapisz protokół','btn-r req-all',function(){
     const entry=Object.assign({},accFormData,{id:uid()});
     setLog("accidents",child.id,[entry].concat(S.accidents[child.id]||[]));
     logChange('Protokół powypadkowy: '+child.name);
@@ -1934,8 +1968,8 @@ function renderDaily(main){
   sumCard.appendChild(textarea('',log.summary||'',function(v){log.summary=v;saveLog();}));
   const sr=el('div',{class:'row2'});
   var sA=el('div',{style:'flex:1'}),sP=el('div',{style:'flex:1'});
-  sA.appendChild(sigControl('Podpis rano',log.sigAM||'',grp,function(v){log.sigAM=v;log.sigAMBy={name:S.currentUser.name,at:new Date().toISOString()};saveLog();}));
-  sP.appendChild(sigControl('Podpis popołudnie',log.sigPM||'',grp,function(v){log.sigPM=v;log.sigPMBy={name:S.currentUser.name,at:new Date().toISOString()};saveLog();}));
+  sA.appendChild(sigControl('Podpis rano',log.sigAM||'',grp,function(v){log.sigAM=v;log.sigAMBy={name:mySig(),at:new Date().toISOString()};saveLog();}));
+  sP.appendChild(sigControl('Podpis popołudnie',log.sigPM||'',grp,function(v){log.sigPM=v;log.sigPMBy={name:mySig(),at:new Date().toISOString()};saveLog();}));
   sr.appendChild(sA);sr.appendChild(sP);
   sumCard.appendChild(sr);
   main.appendChild(sumCard);
@@ -2084,7 +2118,7 @@ function renderStaff(main){
     var grid=el('div',{class:'emp-grid'});
     emps.forEach(function(u){
       var c=el('button',{class:'emp-card'});
-      var h='<div class="emp-top"><span class="emp-av">'+_esc((u.name||'?')[0])+'</span><span><b>'+_esc(u.name)+'</b><small>'+_esc(u.group||'')+'</small></span></div><div class="emp-docs">';
+      var h='<div class="emp-top"><span class="emp-av">'+_esc((userSig(u)||'?')[0])+'</span><span><b>'+_esc(userSig(u))+'</b><small>'+_esc(u.group||'')+'</small></span></div><div class="emp-docs">';
       ['eval','diagnosis','criteria'].forEach(function(k){
         var d=_staffDocs(u,k),K=STAFF_KINDS[k];
         h+='<div class="emp-doc'+(d.length?'':' none')+'"><span>'+K.ic+' '+K.name+'</span><b>'+(d.length?_fmtDatePL(d[0].date):'brak')+'</b></div>';
@@ -2098,7 +2132,7 @@ function renderStaff(main){
   // ── strona pracownicy ──
   if(isAdmin()){var back=el('button',{class:'back-btn'},'← Wszystkie pracownice');back.onclick=function(){staffEmpId=null;staffFormOpen=false;render();window.scrollTo(0,0);};main.appendChild(back);}
   var hc=el('div',{class:'card emp-head'});
-  hc.innerHTML='<span class="emp-av big">'+_esc((emp.name||'?')[0])+'</span><div><div style="font-weight:900;font-size:17px">'+_esc(emp.name)+'</div><div class="muted">'+_esc(emp.group||'')+'</div></div>';
+  hc.innerHTML='<span class="emp-av big">'+_esc((userSig(emp)||'?')[0])+'</span><div><div style="font-weight:900;font-size:17px">'+_esc(userSig(emp))+'</div><div class="muted">'+_esc(emp.group||'')+'</div></div>';
   main.appendChild(hc);
   var tabs=el('div',{class:'tabs'});
   var keys=['eval','diagnosis'];if(isAdmin())keys.push('criteria');
@@ -2108,7 +2142,7 @@ function renderStaff(main){
   main.appendChild(tabs);
   var K=STAFF_KINDS[staffTab];
   if(staffFormOpen){
-    var fc=el('div',{class:'card staff-form'});
+    var fc=el('div',{class:'card staff-form','data-req-scope':'1'});
     var fh=el('div',{class:'staff-form-h'});
     fh.appendChild(el('div',{style:'font-weight:900;font-size:16px;color:var(--p)'},'📝 '+K.tt));
     fh.appendChild(btn('✕ Zamknij','btn-o btn-sm',function(){if(confirm('Zamknąć formularz? Niezapisane odpowiedzi zostaną na tym urządzeniu jako szkic.')){staffFormOpen=false;render();window.scrollTo(0,0);}}));
@@ -2193,7 +2227,7 @@ function buildEvalForm(container, emp){
   function stars(key,label){
     var wrap=el('div',{style:'display:flex;align-items:center;gap:8px;margin-bottom:14px;background:#FAFBFF;border-radius:10px;padding:10px 12px;border:1px solid var(--br)'});
     wrap.appendChild(el('span',{style:'font-size:12px;font-weight:700;color:var(--lt);flex:1'},label));
-    var starWrap=el('div',{style:'display:flex;gap:4px'});
+    var starWrap=el('div',{style:'display:flex;gap:4px','data-req-rating':'1'});
     for(var s=1;s<=5;s++){
       (function(val){
         var st=el('button',{style:'font-size:22px;background:none;border:none;cursor:pointer;padding:0;line-height:1;transition:.1s'},(form[key]>=val?'★':'☆'));
@@ -2288,13 +2322,13 @@ function buildEvalForm(container, emp){
   needCard.appendChild(nta);
   container.appendChild(needCard);
 
-  container.appendChild(btn('💾 Zapisz samoocenę','btn-p full',function(){
+  container.appendChild(btn('💾 Zapisz samoocenę','btn-p full req-all',function(){
     var avgScale=0, cnt=0;
     ['scale_children','scale_planning','scale_parents','scale_team','scale_development'].forEach(function(k){if(form[k]){avgScale+=form[k];cnt++;}});
     form._avgScale=cnt?Math.round(avgScale/cnt*10)/10:0;
     const entry=Object.assign({},form,{id:uid()});
     setLog("employeeEvals",emp.id,[entry].concat(S.employeeEvals[emp.id]||[]));
-    logChange('Samoocena: '+emp.name);
+    logChange('Samoocena: '+userSig(emp));
     showToast('Samoocena zapisana ✓');
     staffFormOpen=false;render();window.scrollTo(0,0);
   }));
@@ -2413,10 +2447,10 @@ function buildDiagnosisForm(container, emp){
   container.appendChild(q('W czym potrzebuję wsparcia lub dokształcenia?','Szkolenia, konsultacje, dodatkowe materiały.'));
   container.appendChild(textarea('',form.q_needsSupport,function(v){form.q_needsSupport=v;}));
 
-  container.appendChild(btn('💾 Zapisz diagnozę','btn-p btn-sm',function(){
+  container.appendChild(btn('💾 Zapisz diagnozę','btn-p btn-sm req-all',function(){
     const diags=S.employeeDiagnosis[emp.id]||[];
     setLog("employeeDiagnosis",emp.id,[Object.assign({},form,{id:uid()})].concat(diags));
-    logChange('Diagnoza: '+emp.name);showToast('Diagnoza zapisana ✓');
+    logChange('Diagnoza: '+userSig(emp));showToast('Diagnoza zapisana ✓');
     staffFormOpen=false;render();window.scrollTo(0,0);
   }));
 }
@@ -2438,7 +2472,7 @@ function buildCriteriaForm(container, emp){
     const row=el('div',{class:'cr-row'});
     row.appendChild(el('div',{class:'cr-num'},(i+1)+'.'));
     row.appendChild(el('div',{class:'cr-txt'},crit));
-    const btns=el('div',{class:'cr-scores'});
+    const btns=el('div',{class:'cr-scores','data-req-rating':'1'});
     [1,2,3].forEach(function(n){
       const b=el('button',{class:'sc-btn'},String(n));
       b.onclick=function(){
@@ -2454,12 +2488,12 @@ function buildCriteriaForm(container, emp){
   });
   container.appendChild(scoreDisplay);
   const row=el('div',{class:'btn-row'});
-  row.appendChild(btn('💾 Zapisz ocenę','btn-p',function(){
+  row.appendChild(btn('💾 Zapisz ocenę','btn-p req-all',function(){
     const total=Object.values(scores).reduce(function(a,b){return a+b;},0);
     const grade=total>100?'Wyróżniająca':total>=50?'Dobra':'Negatywna';
     const entry={id:uid(),date:evalDate,type:'criteria',scores:Object.assign({},scores),total:total,grade:grade};
     setLog("employeeEvals",emp.id,[entry].concat(S.employeeEvals[emp.id]||[]));
-    logChange('Ocena kryteriów: '+emp.name+' — '+total+' pkt ('+grade+')');
+    logChange('Ocena kryteriów: '+userSig(emp)+' — '+total+' pkt ('+grade+')');
     showToast('Ocena zapisana ✓');staffFormOpen=false;render();window.scrollTo(0,0);
   }));
   row.appendChild(btn('🖨️ Drukuj','btn-pr',function(){printCriteria(emp,scores,Object.values(scores).reduce(function(a,b){return a+b;},0),evalDate);}));
@@ -2562,7 +2596,7 @@ function markMyNotificationsRead(){
   })});
 }
 function sendNotification(toUserId,text){
-  var n={id:uid(),text:text,date:today(),ts:new Date().toISOString(),seen:false,seenBy:{},from:S.currentUser.id,fromName:S.currentUser.name};
+  var n={id:uid(),text:text,date:today(),ts:new Date().toISOString(),seen:false,seenBy:{},from:S.currentUser.id,fromName:mySig()};
   if(toUserId)n.to=toUserId;
   setState({notifications:[n].concat(S.notifications||[]).slice(0,300)});
 }
@@ -2635,8 +2669,8 @@ function _dailyStatus(grp,dateStr){
   var e=log.entries||[];
   return {exists:true,done:e.filter(function(x){return x.done;}).length,total:e.length,summary:!!log.summary};
 }
-function _lastActivity(name){
-  var l=(S.changeLog||[]).find(function(x){return x.user===name;});
+function _lastActivity(name,full){
+  var l=(S.changeLog||[]).find(function(x){return x.user===name||(full&&x.user===full);});
   return l?l.ts:null;
 }
 function obsDraftKey(childId,editId){return 'td_obs_draft_'+childId+(editId?'_'+editId:'');}
@@ -2748,7 +2782,7 @@ function renderAdminProgress(main){
     var c=el('div',{class:'card'});
     var self=_formDue('selfEval',emp),diag=_formDue('diagnosis',emp);
     var lastSelf=_latestEntry(((S.employeeEvals||{})[emp.id]||[]),function(e){return e.type!=='criteria';});
-    var act=_lastActivity(emp.name);
+    var act=_lastActivity(emp.name,userSig(emp));
     var missing=[];
     var st=_dailyStatus(emp.group,today());
     if(_isWorkday(new Date())&&!st.exists)missing.push('dziennik dnia');
@@ -2757,7 +2791,7 @@ function renderAdminProgress(main){
     if(self&&!self.done)missing.push('samoocena (termin '+_fmtDatePL(self.date)+')');
     if(diag&&!diag.done)missing.push('diagnoza obszarów (termin '+_fmtDatePL(diag.date)+')');
     var head=el('div',{style:'display:flex;align-items:center;gap:10px'});
-    head.innerHTML='<div class="avatar">'+emp.name[0]+'</div><div style="flex:1;min-width:0"><div style="font-weight:800">'+emp.name+'</div>'+
+    head.innerHTML='<div class="avatar">'+userSig(emp)[0]+'</div><div style="flex:1;min-width:0"><div style="font-weight:800">'+_esc(userSig(emp))+'</div>'+
       '<div style="font-size:12px;color:var(--lt)">'+(emp.group||'')+' · ostatnia aktywność: '+(act?_bkFmt(act):'brak')+'</div></div>'+
       '<div style="font-size:12px;font-weight:800;color:'+(missing.length?'var(--a)':'var(--g)')+'">'+(missing.length?'⏳ '+missing.length:'✅')+'</div>';
     c.appendChild(head);
@@ -2772,7 +2806,7 @@ function renderAdminProgress(main){
       all.push({emp:emp,missing:missing});
       var rb=btn('🔔 Przypomnij','btn-o btn-sm',function(){
         sendNotification(emp.id,'Przypomnienie od dyrektora: '+missing.join(', ')+'.');
-        logChange('Przypomnienie dla: '+emp.name);showToast('Wysłano przypomnienie do: '+emp.name);
+        logChange('Przypomnienie dla: '+userSig(emp));showToast('Wysłano przypomnienie do: '+userSig(emp));
       });
       rb.style.marginTop='8px';c.appendChild(rb);
     }
@@ -2814,7 +2848,7 @@ function printChildReport(child,silent){
   var o=obs[0],prev=obs.find(function(x,i){return i>0&&x.ageGroup===o.ageGroup;});
   var ag=OBS_DATA[o.ageGroup]||{label:''};
   var st=_obsSectionStats(o),pst=prev?_obsSectionStats(prev):null;
-  var who=(S.currentUser&&S.currentUser.name)||'';
+  var who=S.currentUser?mySig():'';
   var h='<h1 style="text-align:center;margin:6px 0 2px">Raport rozwoju dziecka</h1>'+
     '<div style="text-align:center;color:#666;font-size:13px;margin-bottom:16px">na podstawie obserwacji z dnia '+_fmtDatePL(o.date)+(o.schoolYear?' · rok '+_esc(o.schoolYear):'')+'</div>'+
     '<table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px"><tr>'+
@@ -2965,7 +2999,7 @@ function rptStaffSummary(){
     var cr=ev.filter(function(e){return e.type==='criteria';}).sort(function(a,b){return String(b.date).localeCompare(String(a.date));})[0];
     var dg=_arr((S.employeeDiagnosis||{})[emp.id]).sort(function(a,b){return String(b.date).localeCompare(String(a.date));})[0];
     var grade=cr?(cr.grade||(cr.total>100?'Wyróżniająca':cr.total>=50?'Dobra':'Negatywna')):'';
-    rows+='<tr><td><b>'+_esc(emp.name)+'</b><br><span style="color:#777">'+_esc(emp.group||'')+'</span></td>'+
+    rows+='<tr><td><b>'+_esc(userSig(emp))+'</b><br><span style="color:#777">'+_esc(emp.group||'')+'</span></td>'+
       '<td>'+(self?_fmtDatePL(self.date):'<span style="color:#C0392B">brak</span>')+'</td>'+
       '<td>'+(cr?_fmtDatePL(cr.date)+'<br><b>'+cr.total+' pkt</b> · '+_esc(grade):'<span style="color:#C0392B">brak</span>')+'</td>'+
       '<td>'+(dg?_fmtDatePL(dg.date):'<span style="color:#C0392B">brak</span>')+'</td></tr>';
@@ -3007,7 +3041,7 @@ function renderAdminReports(main){
   c2.appendChild(el('div',{class:'card-h'},'👩 Oceny pracowników'));
   var staff=_empList('all');
   var sel=el('select',{class:'fs',style:'margin-bottom:10px'});
-  [['all','Wszystkie opiekunki']].concat(staff.map(function(u){return [u.id,u.name+(u.group?' · '+u.group:'')];})).forEach(function(o){var op=document.createElement('option');op.value=o[0];op.textContent=o[1];if(_rpt.emp===o[0])op.selected=true;sel.appendChild(op);});
+  [['all','Wszystkie opiekunki']].concat(staff.map(function(u){return [u.id,userSig(u)+(u.group?' · '+u.group:'')];})).forEach(function(o){var op=document.createElement('option');op.value=o[0];op.textContent=o[1];if(_rpt.emp===o[0])op.selected=true;sel.appendChild(op);});
   sel.onchange=function(){_rpt.emp=sel.value;};
   c2.appendChild(sel);
   var g2=el('div',{class:'rpt-list'});
@@ -3065,7 +3099,7 @@ function feedItems(){
   }else{
     var grp=u.group,kids=_myGroupKids();
     ((S.groupNotes||{})[grp]||[]).forEach(function(n){
-      if(n.author===me)return;
+      if(n.author===me||n.author===mySig())return;
       items.push({ts:n.ts,icon:'📌',title:'Ogłoszenie — '+grp,text:n.text+' ('+n.author+')',go:'home'});
     });
     (S.changeLog||[]).forEach(function(l){
@@ -3377,11 +3411,12 @@ function renderDevChart(main,child){
 function userSig(u){return u?((u.sig&&String(u.sig).trim())||u.name):'';}
 function mySig(){var me=S.currentUser&&(S.users||[]).find(function(u){return u.id===S.currentUser.id;});return userSig(me||S.currentUser);}
 function _nowHM(){var d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
-function _stampBy(obj){obj.by={id:S.currentUser.id,name:S.currentUser.name,admin:isAdmin(),at:new Date().toISOString()};}
+function _stampBy(obj){obj.by={id:S.currentUser.id,name:mySig(),admin:isAdmin(),at:new Date().toISOString()};}
 function _byLine(obj){
   if(!obj||!obj.by)return '';
   var t=new Date(obj.by.at);var hm=isNaN(t)?'':String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');
-  return '<div class="by-line">✍️ Wpisała: <b>'+_esc(obj.by.name)+'</b>'+(obj.by.admin?' (dyrektor)':'')+(hm?' · '+hm:'')+'</div>';
+  var _bu=(S.users||[]).find(function(x){return x.id===obj.by.id;});
+  return '<div class="by-line">✍️ Wpisała: <b>'+_esc(_bu?userSig(_bu):obj.by.name)+'</b>'+(obj.by.admin?' (dyrektor)':'')+(hm?' · '+hm:'')+'</div>';
 }
 // pole podpisu: opiekunka — podpis wstawia się sam; dyrektor — lista do wyboru
 function sigControl(label,value,grp,onSet){
@@ -3572,7 +3607,7 @@ function renderParentInfoForm(main,child){
   ackL.appendChild(ack);ackL.appendChild(el('span',{},'Rodzic przyjął informację'));c.appendChild(ackL);
   c.appendChild(sigControl('Przekazała',f.sig,child.group,function(v){f.sig=v;}));
   var row=el('div',{class:'btn-row'});
-  row.appendChild(btn('💾 Zapisz informację','btn-p',function(){
+  row.appendChild(btn('💾 Zapisz informację','btn-p req-all',function(){
     if(!f.topics.length&&!f.desc.trim()){showToast('Zaznacz temat lub opisz, co przekazano');return;}
     var whoL={mama:'Mama',tata:'Tata',inna:'Osoba upoważniona'}[f.who]||'';
     var entry={id:uid(),type:'info_odbior',date:f.date,time:f.time,topics:f.topics.slice(),
@@ -3606,7 +3641,7 @@ function _bkCounts(d){
     oceny:Object.keys(d.employeeEvals||{}).length};
 }
 function _bkCountsTxt(c){return '👶 '+c.dzieci+' dzieci · 📝 '+c.obserwacje+' obserwacji · 🔬 '+c.diagnozy+' diagnoz · 📓 '+c.dzienniki+' dzienników · 📅 '+c.plany+' planów';}
-function _bkWho(){return (S.currentUser&&S.currentUser.name)||'automat';}
+function _bkWho(){return S.currentUser?mySig():'automat';}
 // Automatyczna kopia — raz dziennie (serwer sam wybiera miejsce i pomija, jeśli dzisiejsza już jest)
 function autoBackupDaily(){
   if(_bkAutoChecked||!sb||!_remoteReady||!_session)return;
@@ -3889,9 +3924,9 @@ function renderAdminUsers(main){
   S.users.forEach(function(u){
     const card=el('div',{class:'card'});
     const row=el('div',{style:'display:flex;align-items:center;gap:12px'});
-    row.appendChild(el('div',{class:'avatar'},u.name[0]));
+    row.appendChild(el('div',{class:'avatar'},userSig(u)[0]));
     const info=el('div',{style:'flex:1'});
-    info.innerHTML='<div style="font-weight:800">'+u.name+'</div><div style="font-size:12px;color:var(--lt)">'+(u.role==='admin'?'Dyrektor':'Opiekun · '+u.group)+' · PIN: ••••</div>'+(u.role!=='admin'?'<div style="font-size:12.5px;margin-top:2px">✍️ Podpis: <b>'+_esc(userSig(u))+'</b>'+(u.sig?'':' <span style="color:var(--a)">(ustaw imię i nazwisko)</span>')+'</div>':'');
+    info.innerHTML='<div style="font-weight:800">'+_esc(userSig(u))+'</div>'+(u.sig&&u.sig!==u.name?'<div style="font-size:11.5px;color:var(--lt)">login: '+_esc(u.name)+'</div>':'')+'<div style="font-size:12px;color:var(--lt)">'+(u.role==='admin'?'Dyrektor':'Opiekun · '+u.group)+' · PIN: ••••</div>'+(u.role!=='admin'?'<div style="font-size:12.5px;margin-top:2px">✍️ Podpis: <b>'+_esc(userSig(u))+'</b>'+(u.sig?'':' <span style="color:var(--a)">(ustaw imię i nazwisko)</span>')+'</div>':'');
     row.appendChild(info);
     if(u.role!=='admin'){
       const pinBtn=el('button',{style:'background:#EEF4FF;border:1px solid var(--p);color:var(--p);border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer'},'🔑 PIN');
@@ -4006,7 +4041,7 @@ function renderChildPickup(main, child){
   r3.appendChild(inp('Podpis rodzica',form.sigParent,function(v){form.sigParent=v;}));
   card.appendChild(r3);
   const btnRow=el('div',{class:'btn-row'});
-  btnRow.appendChild(btn('💾 Zapisz','btn-p',function(){
+  btnRow.appendChild(btn('💾 Zapisz','btn-p req-all',function(){
     if(!form.reason)return;
     const entry=Object.assign({},form,{id:uid()});_stampBy(entry);
     setLog("pickupLog",child.id,[entry].concat(S.pickupLog[child.id]||[]));
@@ -4055,7 +4090,7 @@ function printPickup(child, e){
 
 // ── CHILD NOTES (notatki służbowe o podejrzeniu krzywdzenia) ─────────────────
 function renderChildNotes(main, child){
-  var form={date:today(),type:'obserwacja',desc:'',actions:'',sig:S.currentUser.name};
+  var form={date:today(),type:'obserwacja',desc:'',actions:'',sig:mySig()};
   const card=el('div',{class:'card'});
   card.appendChild(el('div',{style:'font-weight:800;font-size:15px;color:var(--r);margin-bottom:4px'},'📝 Notatka służbowa'));
   card.appendChild(el('div',{style:'font-size:12px;background:#FFF0F2;border-radius:8px;padding:8px 10px;margin-bottom:14px;color:var(--r)'},'⚠️ Zgodnie z Polityką ochrony dzieci — sporządź notatkę w przypadku podejrzenia krzywdzenia lub niepokojących sygnałów'));
@@ -4073,7 +4108,7 @@ function renderChildNotes(main, child){
   card.appendChild(textarea('Opis sytuacji / obserwacji',form.desc,function(v){return form.desc=v;},{placeholder:'Opisz dokładnie co zaobserwowano...'}));
   card.appendChild(textarea('Podjęte działania',form.actions,function(v){return form.actions=v;},{placeholder:'Jakie kroki zostały podjęte...'}));
   card.appendChild(inp('Podpis pracownika',form.sig,function(v){form.sig=v;}));
-  card.appendChild(btn('💾 Zapisz notatkę','btn-r',function(){
+  card.appendChild(btn('💾 Zapisz notatkę','btn-r req-all',function(){
     if(!form.desc)return;
     const entry=Object.assign({},form,{id:uid()});
     setLog("childNotes",child.id,[entry].concat(S.childNotes[child.id]||[]));
@@ -4169,7 +4204,7 @@ function renderBulletinBoard(main){
     ni.placeholder='Treść ogłoszenia dla: '+grp;
     var ab=btn('Dodaj','btn-p btn-sm',function(){
       var txt=ni.value.trim();if(!txt)return;
-      var note={id:uid(),text:txt,author:S.currentUser.name,ts:new Date().toISOString()};
+      var note={id:uid(),text:txt,author:mySig(),ts:new Date().toISOString()};
       setState(function(s){var gn=Object.assign({},s.groupNotes||{});gn[grp]=[note].concat(gn[grp]||[]);return Object.assign({},s,{groupNotes:gn});});
       logChange('Ogłoszenie ('+grp+'): '+txt.slice(0,40));showToast('Dodano');_boardAdd=false;render();
     });
@@ -4449,8 +4484,8 @@ function renderAdminKadry(main){
       var entry=ud[ht.key];
       if(entry&&entry.date){
         var diff=Math.ceil((new Date(entry.date)-new Date(today2))/(1000*60*60*24));
-        if(diff<0)alerts.push({name:u.name,label:ht.label,diff:diff,color:'#FFF0F2',border:'var(--r)',icon:'❗'});
-        else if(diff<=30)alerts.push({name:u.name,label:ht.label,diff:diff,color:'#FFF8EE',border:'var(--a)',icon:'⚠️'});
+        if(diff<0)alerts.push({name:userSig(u),label:ht.label,diff:diff,color:'#FFF0F2',border:'var(--r)',icon:'❗'});
+        else if(diff<=30)alerts.push({name:userSig(u),label:ht.label,diff:diff,color:'#FFF8EE',border:'var(--a)',icon:'⚠️'});
       }
     });
   });
@@ -4476,9 +4511,9 @@ function renderAdminKadry(main){
     var ud=(S.hrDeadlines&&S.hrDeadlines[u.id])||{};
     var card=el('div',{class:'card',style:'margin-bottom:12px'});
     var header=el('div',{style:'display:flex;align-items:center;gap:10px;margin-bottom:12px'});
-    var av=el('div',{class:'avatar'},initials(u.name));
+    var av=el('div',{class:'avatar'},initials(userSig(u)));
     header.appendChild(av);
-    header.appendChild(el('div',{style:'font-weight:800;font-size:14px'},u.name));
+    header.appendChild(el('div',{style:'font-weight:800;font-size:14px'},userSig(u)));
     card.appendChild(header);
 
     HR_TYPES.forEach(function(ht){
@@ -4572,7 +4607,7 @@ function renderAdminTerminy(main){
 
 function renderAdminDocs(main){
   // Helper: find user/child name by id
-  function userName(id){var u=(S.users||[]).find(function(x){return x.id===id;});return u?u.name:id;}
+  function userName(id){var u=(S.users||[]).find(function(x){return x.id===id;});return u?userSig(u):id;}
   function childName(id){var c=(S.children||[]).find(function(x){return x.id===id;});return c?c.name:id;}
 
   // Collect all documents into one list
@@ -4699,7 +4734,7 @@ function renderAdminDocs(main){
           var u=(S.users||[]).find(function(x){return x.id===userId;})||{name:userId};
           var w=window.open('','_blank');if(!w){showToast('Zezwól na otwieranie okien');return;}
           w.document.write('<html><head><meta charset="UTF-8"><title>Ocena</title><style>body{font-family:Arial,sans-serif;padding:30px;max-width:700px}h2{color:#5B8DEF}table{width:100%;border-collapse:collapse;margin:16px 0}td,th{border:1px solid #ddd;padding:8px;font-size:13px}th{background:#EEF4FF}@media print{button{display:none}}</style></head><body>');
-          w.document.write('<h2>Ocena pracownika: '+u.name+'</h2>');
+          w.document.write('<h2>Ocena pracownika: '+userSig(u)+'</h2>');
           w.document.write('<p><strong>Data:</strong> '+(e.date||'-')+'</p>');
           w.document.write('<p><strong>Średnia ocena:</strong> '+(e._avgScale||0).toFixed(1)+' / 5</p>');
           if(e.selfNote)w.document.write('<p><strong>Samoocena:</strong> '+e.selfNote+'</p>');
@@ -4739,7 +4774,7 @@ function renderAdminDocs(main){
           var u=(S.users||[]).find(function(x){return x.id===userId;})||{name:userId};
           var w=window.open('','_blank');if(!w){showToast('Zezwól na otwieranie okien');return;}
           w.document.write('<html><head><meta charset="UTF-8"><title>Diagnoza</title><style>body{font-family:Arial,sans-serif;padding:30px;max-width:700px}h2{color:#52C97B}@media print{button{display:none}}</style></head><body>');
-          w.document.write('<h2>Diagnoza obszarów: '+u.name+'</h2>');
+          w.document.write('<h2>Diagnoza obszarów: '+userSig(u)+'</h2>');
           w.document.write('<p><strong>Data:</strong> '+(e.date||'-')+'</p>');
           if(e.notes)w.document.write('<p><strong>Notatki:</strong><br>'+e.notes.replace(/\n/g,'<br>')+'</p>');
           w.document.write('<br><button onclick="window.print()">🖨️ Drukuj</button></body></html>');

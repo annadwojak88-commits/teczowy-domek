@@ -461,6 +461,11 @@ body.has-nav button.req-all,body.has-nav .btn-row:has(.req-all){bottom:86px}
 .std-ai{margin:0 12px 10px;padding:10px 10px 10px 12px;background:#FCFCFE;border-radius:10px}
 .std-aq{font-size:13.5px;line-height:1.35;margin-bottom:6px}.std-ev{font-size:12.5px;font-weight:700;color:#2E7D4F;background:#EEF8F1;border-radius:8px;padding:4px 8px;margin-bottom:7px;display:inline-block}
 .std-ai .std-opts{margin-bottom:7px}.std-ai .std-opt{font-size:12px;padding:6px 10px}.std-ai .fta{min-height:52px;font-size:13.5px}
+.std-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:-4px 0 14px;background:#fff;border:1px solid var(--br);border-radius:16px;padding:5px}
+.std-tab{position:relative;font-family:inherit;border:none;background:none;border-radius:12px;padding:8px 4px;font-size:12.5px;font-weight:800;color:var(--lt);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.15}
+.std-tab span{font-size:19px}.std-tab.on{background:#EEF3FF;color:var(--p)}
+.std-tab i{position:absolute;top:3px;right:8px;background:#E8526A;color:#fff;font-style:normal;font-size:10.5px;min-width:17px;height:17px;border-radius:99px;display:flex;align-items:center;justify-content:center;padding:0 4px}
+.std-lh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -2329,6 +2334,8 @@ var stdView='home', stdForm=null, stdViewRec=null, stdListKind=null, stdAckOpen=
 var STD_WWW='https://teczowy-domek.com.pl/dokumenty/';
 var STD_AUDIT=[["1", "Czy instytucja posiada Plan OWE uwzględniający prawa zawarte w Konwencji o prawach dziecka?", "ok", "Plan OWE v2: rozdział „Prawa dziecka w Planie” – odwołanie do Konwencji o prawach dziecka (art. 2, 3, 5, 6, 8, 12–13, 16, 18, 19, 23, 24, 31)."], ["1.1.1", "Czy Plan OWE zawiera cele opiekuńczo-wychowawczo-edukacyjne?", "ok", "Roczny Plan Pracy (Plan OWE): „Cele opiekuńczo-wychowawcze” i „Cele edukacyjne”."], ["1.1.2", "Czy Plan OWE zawiera metody opiekuńczo-wychowawczo-edukacyjne?", "ok", "Plan OWE v2: rozdział „Metody i formy pracy z dziećmi”."], ["1.1.3", "Czy Plan OWE zawiera harmonogram obejmujący stałe i zmienne elementy dnia?", "ok", "Plan Dnia + Plan OWE v2 (godziny ujednolicone, rozdział „Harmonogram dnia – elementy stałe i zmienne”)."], ["1.1.4", "Czy Plan OWE zawiera planowane aktywności?", "ok", "Roczny Plan Pracy (Plan OWE): szczegółowa tematyka na każdy miesiąc + tabela zadań; aplikacja Plany zajęć."], ["1.2.1", "Czy Plan OWE uwzględnia specyfikę instytucji dotyczącą dostępnej przestrzeni, lokalizacji i zasobów?", "ok", "Roczny Plan Pracy (Plan OWE): rozdział „Specyfika instytucji opieki” (obie lokalizacje, przestrzeń, zasoby)."], ["1.2.2", "Czy Plan OWE jest akceptowany przez podmiot prowadzący instytucje?", "chk", "Gotowe: Zarządzenie dyrektora + rubryka zatwierdzenia w Planie. Do zrobienia: wpisać numer i datę, podpisać."], ["2.1", "Czy określone są procedury przebywania osób dorosłych innych niż personel i rodzice na terenie instytucji opieki?", "ok", "Księga Standardów 2.1 + Polityka Ochrony Dzieci: księga wejść i wyjść, strefy dostępne, zakaz kontaktu bez nadzoru."], ["2.2", "Czy określone są procedury przyjmowania i odbierania dzieci z instytucji opieki?", "ok", "Księga Standardów 2.2, Regulamin, Polityka Ochrony Dzieci, upoważnienia w Umowie."], ["2.3", "Czy określone są procedury postępowania w przypadku choroby dzieci?", "ok", "Księga Standardów 2.3 + Procedura Profilaktyki Zdrowia."], ["2.4", "Czy sporządzony jest ramowy program adaptacji dzieci uwzględniający aktywny udział rodziców?", "ok", "Ramowy program adaptacji dzieci (etapy I–III, rodzic w sali przez 2 dni) + Księga v3 pkt 2.4."], ["2.5", "Czy zapewnione są warunki do swobodnego poruszania się dzieci?", "chk", "Księga std 9: wolna przestrzeń do ruchu. Potwierdzić w salach."], ["2.6", "Czy zapewnione są warunki do odpoczynku dzieci?", "ok", "Plan Dnia: leżakowanie + cicha aktywność na dywanie dla niesypiających."], ["2.7", "Czy zapewnione są warunki do zachowania intymności podczas czynności higienicznych dzieci?", "ok", "Księga std 4: przewijanie w wydzielonym miejscu z zachowaniem intymności. Potwierdzić w łazienkach."], ["2.8", "Czy zapewnione są warunki do rozwijania samodzielności dzieci w czasie posiłków?", "ok", "Księga std 4: lista działań przy posiłkach (dzbanek, naczynia dostosowane)."], ["2.9", "Czy zapewnione są warunki do artystycznej ekspresji dzieci?", "ok", "Księga std 10, Plan OWE (sensoplastyka, plastyka, muzykoterapia)."], ["2.10", "Czy zapewnione są warunki do kontaktu dzieci z naturą?", "ok", "Plan Dnia: codzienny pobyt na powietrzu; zajęcia przyrodnicze."], ["2.11", "Czy zapewnione są warunki do aktywności edukacyjnych dzieci umożliwiających im poznawanie świata?", "ok", "Plan OWE – zajęcia przyrodnicze, dydaktyczne, Sala doświadczania świata."], ["3.1", "Czy stworzony jest dokument, w którym określone są prawa i obowiązki rodziców oraz instytucji?", "ok", "Regulamin + Umowa o świadczenie usług (prawa i obowiązki, oświadczenia) – Księga 3.1."], ["3.2", "Czy określony jest sposób zbierania przez personel informacji dotyczących istotnych potrzeb, preferencji, nawyków i umiejętności dzieci?", "ok", "Księga 3.2: ankieta informacyjna + rozmowa indywidualna."], ["3.3", "Czy określone są zasady bieżącej komunikacji z rodzicami?", "ok", "Księga 3.3: rozmowy, zebrania min. 1×/rok, spotkania indywidualne, aplikacja/e-mail."], ["3.4", "Czy określony jest system zgłaszania i rozpatrywania uwag, wniosków i skarg rodziców?", "ok", "Księga 3.4 + § 16 Regulaminu: dyrektor, formy, 14 dni roboczych. Rejestr III.4."], ["4.1", "Czy instytucja zapewnia dzieciom możliwość odpoczynku w pomieszczeniu w dwóch różnych formach (np. leżaczki lub cicha aktywność na dywanie)?", "ok", "Plan Dnia: leżaki + cicha aktywność na dywanie."], ["4.2", "Czy instytucja posiada listę działań personelu wspierających autonomię dzieci w czynnościach higienicznych?", "ok", "Księga std 4: lista działań (mycie rąk, toaleta, pielucha)."], ["4.3", "Czy personel dokonuje samooceny działań wspierających autonomię dziecka podczas czynności higienicznych co najmniej raz w roku i wnioski z niej dokumentuje?", "chk", "Narzędzie gotowe (aplikacja: Standardy → Samoocena higiena; Księga v3: do 30 września). Do zrobienia: każda opiekunka wypełnia raz w roku."], ["4.4", "Czy instytucja posiada listę działań personelu wspierających samodzielność dzieci podczas posiłków?", "ok", "Księga std 4: lista działań przy posiłkach."], ["4.5", "Czy personel dokonuje samooceny działań wspierających autonomię dziecka podczas posiłków co najmniej raz w roku i wnioski z niej dokumentuje?", "chk", "Narzędzie gotowe (aplikacja: Samoocena posiłki). Do zrobienia: każda opiekunka raz w roku."], ["5.1", "Czy w instytucji określone są wspólne dla całego personelu sposoby: 1) nawiązywania relacji z dziećmi dające im poczucie bezpieczeństwa; 2) reagowania werbalnie i niewerbalnie na zachowania dzieci; 3) komunikowania dzieciom aktywności w ciągu dnia i zmian z tym związanych?", "ok", "Księga std 5: wspólne sposoby budowania relacji, reagowania i zapowiadania aktywności."], ["5.2", "Czy personel dokonuje samooceny zadań dotyczących interakcji z dziećmi co najmniej raz w roku i wnioski z niej dokumentuje?", "chk", "Narzędzie gotowe (aplikacja: Samoocena relacje). Do zrobienia: każda opiekunka raz w roku."], ["6.1", "Czy w Planie OWE są spisane wskazówki metodyczne dla personelu, sprzyjające rozwojowi u dzieci poczucia przynależności do grupy oraz zainteresowania innymi?", "ok", "Plan OWE v2: rozdział „Wskazówki metodyczne dla personelu”."], ["6.2", "Czy w Planie OWE są zawarte aktywności: 1) umożliwiające dzieciom podejmowanie decyzji w sprawach ich dotyczących; 2) wspierające samodzielność dzieci?", "ok", "Plan OWE v2: rozdział „Wskazówki metodyczne dla personelu”. (podejmowanie decyzji i samodzielność)"], ["6.3", "Czy w Planie OWE są opisane zadania personelu wspierające współpracę i komunikację dzieci w grupie?", "ok", "Roczny Plan Pracy (Plan OWE): „Rozwój społeczny” (zgodna zabawa, rozwiązywanie konfliktów) + Księga std 6."], ["6.4", "Czy Plan OWE przewiduje celebrowanie świąt i innych ważnych wydarzeń?", "ok", "Roczny Plan Pracy (Plan OWE): święta i uroczystości w tematyce miesięcy."], ["7.1", "Czy w Planie OWE są spisane wskazówki metodyczne dla personelu sprzyjające poznawaniu i doświadczaniu otaczającego świata przez dzieci?", "ok", "Plan OWE v2: rozdział „Wskazówki metodyczne dla personelu”."], ["7.2", "Czy w Planie OWE zostały zawarte aktywności wspierające u dzieci: 1) myślenie przyczynowo-skutkowe; 2) umiejętność obserwacji i doświadczanie otaczającego świata; 3) używanie określeń dla cech przedmiotów; 4) używanie określeń przestrzennych", "ok", "Roczny Plan Pracy (Plan OWE): obserwacja zjawisk, eksperymenty, sortowanie, nazywanie."], ["8.1", "Czy w Planie OWE są spisane wskazówki metodyczne dla personelu wspierające u dzieci rozwój gotowości i umiejętności porozumiewania się, z uwzględnieniem: 1) mówienia do dzieci; 2) aktywnego słuchania dzieci; 3) wzbogacania słownictwa dzieci?", "ok", "Plan OWE v2: rozdział „Wskazówki metodyczne dla personelu”."], ["8.2", "Czy w Planie OWE zostały zawarte aktywności obejmujące: 1) rozmowy z dziećmi; 2) komunikowanie się dzieci ze sobą oraz personelem; 3) aktywny udział dzieci we wspólnym czytaniu, słuchaniu tekstów, utworów, książek?", "ok", "Roczny Plan Pracy (Plan OWE): „Rozwój mowy i myślenia”, codzienne czytanie, bajkoterapia."], ["9.1", "Czy w Planie OWE są spisane wskazówki metodyczne dla personelu, które wspierają rozwój fizyczny dzieci, uwzględniające: 1) rozwój sprawności dzieci w zakresie małej motoryki; 2) rozwój percepcji zmysłowej dzieci; 3) rozwój sprawności dzieci w zakresie dużej motoryki?", "ok", "Plan OWE v2: rozdział „Wskazówki metodyczne dla personelu”."], ["9.2", "Czy w Planie OWE zostały zawarte aktywności wspierające rozwój sprawności fizycznej dzieci i angażowanie zmysłów, w tym: 1) zabawy angażujące zmysły: wzroku, słuchu, węchu, dotyku, smaku; 2) zabawy wspierające rozwój motoryki małej; 3) ćwiczenie koordynacji wzrokowo-ruchowej i równowagi; 4) zabawy wspierające czucie głębokie oraz kształtujące schemat własnego ciała; 5) aktywności w zakresie dużej motoryki ze szczególnym uwzględnieniem zabaw na powietrzu?", "ok", "Roczny Plan Pracy (Plan OWE): „Rozwój fizyczny”, „Rozwój sensomotoryki”."], ["10.1", "Czy w Planie OWE są spisane wskazówki metodyczne dla personelu oraz niezbędne warunki umożliwiające dzieciom: 1) działania twórcze; 2) dostęp do wytworów kultury?", "ok", "Plan OWE v2: rozdział „Wskazówki metodyczne dla personelu”."], ["10.2", "Czy w Planie OWE zostały zawarte działania personelu zachęcające dzieci do: 1) wyrażania twórczej ekspresji w różnych formach; 2) wyrażania twórczej ekspresji przez umożliwienie dzieciom wykorzystywania różnorodnych materiałów; 3) poznawania różnych wytworów kultury?", "ok", "Roczny Plan Pracy (Plan OWE): plastyka, muzyka, książka, wystawki."], ["11.1", "Czy personel pracuje z dziećmi, realizując Plan OWE?", "ok", "Plan OWE + Plan Dnia + aplikacja Plany zajęć; arkusz I.1 miesięcznej weryfikacji."], ["11.2", "Czy Plan OWE jest rokrocznie analizowany i dostosowywany do możliwości instytucji oraz potrzeb dzieci, które do niej aktualnie uczęszczają?", "chk", "Plan OWE v2: analiza co roku we wrześniu + rejestr; aplikacja: Analiza Planu OWE. Do zrobienia: wpisać pierwszą analizę."], ["12.1", "Czy w instytucji są spisane zasady organizacji pracy umożliwiające personelowi w ramach czasu pracy: 1) udział w wewnętrznych spotkaniach; 2) udział w szkoleniach wewnętrznych lub zewnętrznych; 3) przeprowadzanie samooceny swojej pracy; 4) omawianie i planowanie pracy w ramach Planu OWE; 5) komunikowanie się z rodzicami; 6) monitorowanie rozwoju dziecka zgodnie z ustalonym w instytucji systemem?", "ok", "Księga v3 std 12 – spotkania zespołu min. raz w miesiącu (ujednolicone w 12.1 i 12.5)."], ["12.2", "Czy w instytucji jest spisana procedura wdrażania nowych pracowników?", "ok", "Księga 12.2 + rejestr II.4."], ["12.3", "Czy w instytucji jest opisany sposób nadzoru realizacji Planu OWE, uwzględniający: 1) obserwacje zajęć z dziećmi; 2) przekazywanie personelowi informacji zwrotnej na temat pracy z dziećmi; 3) samoocenę pracy personelu z wykorzystaniem przygotowanych arkuszy lub kwestionariuszy?", "ok", "Księga 12.3 + arkusz II.3 obserwacji zajęć."], ["12.4", "Czy w instytucji jest opracowany system organizacji i realizacji szkoleń wewnętrznych lub zewnętrznych realizowany w wymiarze min. 10 godzin zegarowych rocznie, obejmujący: 1) zasady doboru tematyki szkoleniowej; 2) zasady uczestnictwa personelu w szkoleniach?", "ok", "Księga 12.4 (10 h) + rejestr szkoleń II.2."], ["12.5", "Czy w instytucji jest opracowany system wewnętrznej komunikacji zawierający: 1) zasady etyczne w relacjach personel – personel; 2) ustaloną drogę rozwiązywania konfliktów między personelem; 3) sposoby wzajemnej wymiany informacji na temat pracy?", "ok", "Księga 12.5 + Kodeks Etyczny Personelu (relacje, konflikty, wymiana informacji)."], ["13.1", "Czy personel podpisał zobowiązanie do respektowania kodeksu etycznego?", "chk", "Kodeks z oświadczeniem + potwierdzenie w aplikacji. Do zrobienia: zebrać podpisy całego personelu."], ["13.2.1", "Czy personel jest zapoznany z procedurami przyjmowania i wydawania dzieci oraz zasadami obecności osób trzecich na terenie instytucji opieki?", "chk", "Księga 13.2 wymaga potwierdzenia pisemnego – sprawdzić, czy wszyscy podpisali."], ["13.2.2", "Czy personel jest zapoznany z procedurami ochrony danych osobowych i wizerunku dzieci?", "chk", "RODO + Księga 13.2.2 + informacja o monitoringu – sprawdzić podpisy personelu."], ["13.2.3", "Czy personel jest zapoznany z procedurami zapobiegania wypadkom i postępowania w sytuacji wypadku?", "chk", "Księga 13.2.3 – sprawdzić podpisy personelu."], ["13.2.4", "Czy personel jest zapoznany z zasadami postępowania w przypadku choroby dziecka?", "chk", "Procedura Profilaktyki Zdrowia – sprawdzić podpisy personelu."], ["13.3", "Czy w instytucji są powszechnie dostępne informacje o sposobach zgłaszania przemocy i innych zachowań niepożądanych?", "chk", "Gotowy plakat „Jak zgłosić niepokojące sygnały?” + Księga v3 13.3. Do zrobienia: wpisać nazwiska starszych opiekunek, wywiesić w obu placówkach i na stronie."], ["13.4", "Czy w instytucji tworzony jest i konsultowany z rodzicami indywidualny program pobytu dzieci o specjalnych potrzebach uwzględniający ich możliwości?", "ok", "Księga 13 i procedury I–VII (plan indywidualnego wsparcia z rodzicami)."], ["13.5", "Czy w planie dnia jest codzienne wychodzenie z dziećmi na zewnątrz, a w wyjątkowych sytuacjach związanych z wysokim poziomem smogu lub niedogodnymi warunkami atmosferycznymi dzieciom proponuje się inne aktywności?", "ok", "Plan Dnia: codziennie 10:15–10:55; zastępstwo przy smogu/pogodzie."], ["14.1", "Czy przestrzeń w instytucji jest zorganizowana w sposób umożliwiający wydzielenie co najmniej trzech spośród poniższych stref zainteresowań dla dzieci: 1) strefa wspólnego czytania; 2) strefa zabaw konstrukcyjnych; 3) strefa zabaw ruchowych; 4) strefa zabaw plastycznych; 5) strefa zabaw z wodą i piaskiem; 6) strefa zabaw tematycznych; 7) strefa zabaw muzycznych?", "ok", "Księga std 14: strefa czytania, konstrukcyjna, ruchowa, wody i piasku."], ["14.2", "Czy w instytucji przestrzeń zorganizowana jest w sposób wpierający autonomię dziecka, w szczególności: 1) pojemniki z materiałami i zabawkami są oznakowane w sposób zrozumiały dla dzieci; 2) materiały i zabawki są usytuowane na wysokości dostępnej dla dzieci; 3) każde dziecko ma miejsce do przechowywania swoich rzeczy oznaczone w sposób widoczny i zrozumiały dla dziecka?", "ok", "Księga std 14: oznaczone pojemniki, miejsce na rzeczy dziecka. Potwierdzić w salach."], ["14.3", "Czy w pomieszczeniach, w których przebywają dzieci, zawsze dostępna jest dla nich woda do picia w każdym momencie w ciągu dnia?", "ok", "Księga std 14: woda zawsze dostępna."], ["14.4", "W pomieszczeniach dla dzieci nie używa się muzyki lub radia jako stałego tła akustycznego. (odpowiedź „Tak” oznacza brak stałego tła akustycznego)", "ok", "Księga std 14: brak muzyki jako stałego tła."], ["14.5", "Czy wśród materiałów dostępnych dla dzieci w pomieszczeniach i na zewnątrz znajdują się naturalne materiały i przedmioty codziennego użytku?", "ok", "Księga std 14: materiały naturalne i codziennego użytku."], ["15.1", "Czy wśród personelu wyznaczono osobę odpowiedzialną/osoby odpowiedzialne za realizację etapów procesu adaptacji?", "ok", "Księga v3 std 15 + Ramowy program adaptacji: osoby odpowiedzialne za każdy etap."], ["15.1.1", "Czy wśród personelu wyznaczono osobę odpowiedzialną/osoby odpowiedzialne za zapoznanie rodziców z zasadami i procedurami obowiązującymi w instytucji przed rozpoczęciem uczęszczania dziecka, w tym poinformowanie o konieczności towarzyszenia dziecku przez bliską osobę dorosłą w czasie adaptacji?", "ok", "Dyrektor – spotkanie przed umową, w tym informacja o konieczności towarzyszenia dziecku przez 2 dni."], ["15.1.2", "Czy wśród personelu wyznaczono osobę odpowiedzialną/osoby odpowiedzialne za poinformowanie rodziców, w jaki sposób mogą przygotować dziecko do uczęszczania do instytucji?", "ok", "Dyrektor i opiekun grupy – wskazówki, jak przygotować dziecko (Ramowy program, Etap I)."], ["15.1.3", "Czy wśród personelu wyznaczono osobę odpowiedzialną/osoby odpowiedzialne za zebranie informacji na temat przyzwyczajeń i potrzeb dziecka, towarzyszących codziennym czynnościom?", "ok", "Opiekun grupy – ankieta informacyjna i rozmowa w 1. dniu adaptacji."], ["16.1", "Czy instytucja ma określony system informowania rodziców o realizacji Planu OWE za pomocą przynajmniej jednego kanału informacji?", "ok", "Plan OWE: tablica, strona, FB; aplikacja."], ["16.2", "Czy personel organizuje spotkania grupowe z rodzicami minimum raz do roku?", "ok", "Księga 16 + rejestr III.1. Pamiętać o min. 1 zebraniu na grupę w roku."], ["16.3", "Czy rodzice są informowani o planowanych spotkaniach (indywidualnych i grupowych) z co najmniej dwutygodniowym wyprzedzeniem?", "ok", "Księga 16: min. 2 tygodnie wyprzedzenia."], ["16.4", "Czy określony jest sposób umożliwiający rodzicom składanie wniosków, uwag lub skarg?", "ok", "Regulamin § 16, Księga 3.4."], ["16.5", "Czy co najmniej raz w roku jest dokonywane badanie satysfakcji rodziców dotyczące panującej atmosfery i relacji rodziców z personelem instytucji?", "ok", "Księga 16 + Załącznik 3 ankieta + rejestr III.3."], ["16.6", "Czy wyniki badania satysfakcji rodziców są uwzględniane w modyfikacji pracy instytucji?", "ok", "Księga 16: wnioski uwzględniane; rejestr III.3 „Działania podjęte”."], ["16.7", "Czy Plan OWE podlega konsultacjom z rodzicami?", "ok", "Plan OWE v2 + Księga v3: konsultacja we wrześniu, 14 dni na uwagi, wynik w rejestrze."], ["17.1", "Czy w instytucji jest spisana lista spraw, w których decyzje są konsultowane z rodzicami lub radą rodziców, oraz spraw, w których decyzje są podejmowane wspólnie z rodzicami?", "ok", "Księga std 17: lista spraw konsultowanych i decydowanych wspólnie."], ["17.2", "Czy w instytucji są określone co najmniej trzy formy uczestnictwa rodziców w życiu placówki?", "ok", "Księga std 17: dni otwarte, wolontariat, rada rodziców."], ["17.3", "Czy rodzice mają wyznaczone miejsce, w którym mogą zostawiać informacje dla innych rodziców?", "ok", "Księga v3: posty w aplikacji żłobka dla rodziców."], ["17.4", "Czy w instytucji opieki są określone zasady poruszania się rodziców w pomieszczeniach i na zewnątrz?", "ok", "Księga v3 std 17: spisane zasady przebywania i poruszania się rodziców."], ["18.1", "Czy instytucja udostępnia rodzicom materiały edukacyjne w zakresie wychowania dzieci bez przemocy oraz ochrony ich przed przemocą i wykorzystywaniem?", "ok", "Polityka Ochrony Dzieci (strona) + oświadczenie w Umowie."], ["18.2", "Czy instytucja udostępnia rodzicom materiały informacyjne dotyczące standardów ochrony małoletnich?", "ok", "Polityka Ochrony Dzieci – wersja dla rodziców na stronie."], ["18.3", "Czy instytucja wspiera rodziców w nawiązaniu kontaktów ze specjalistami spoza placówki?", "ok", "Księga: procedury I–VII (wskazanie poradni, specjaliści)."], ["18.4", "Czy instytucja udostępnia rodzicom materiały dotyczące różnych aspektów rozwoju dzieci, inne niż wskazane powyżej?", "ok", "Księga v3 std 18: materiały o rozwoju dzieci – tablica, aplikacja, strona."]];
 var STD_KODEKS="<h4>1. Cel Kodeksu</h4><p>• Kodeks Etyczny określa wartości i zasady postępowania obowiązujące wszystkich pracowników Żłobka w relacjach z dziećmi, rodzicami oraz między sobą. Jego celem jest zapewnienie każdemu dziecku bezpiecznego, przyjaznego i wspierającego jego rozwój środowiska, wolnego od jakichkolwiek form krzywdzenia.</p><h4>2. Zasady ogólne</h4><p>• Dobro dziecka jest wartością nadrzędną we wszystkich działaniach personelu.</p><p>• Każde dziecko traktowane jest podmiotowo, z szacunkiem dla jego godności, potrzeb i indywidualności.</p><p>• Personel kieruje się zasadami: uczciwości, rzetelności, empatii i odpowiedzialności.</p><p>• Personel działa w granicach swoich kompetencji i obowiązujących przepisów prawa oraz wewnętrznych dokumentów Żłobka (Statut, Regulamin, Księga Standardów Opieki, Polityka Ochrony Dzieci przed Krzywdzeniem).</p><h4>3. Relacje z dziećmi</h4><p><b>Personel buduje relacje z dziećmi oparte na zaufaniu, szacunku i bezpieczeństwie emocjonalnym:</b></p><p>• traktuje każde dziecko indywidualnie, z uwzględnieniem jego wieku, temperamentu i potrzeb rozwojowych;</p><p>• komunikuje się z dzieckiem w sposób zrozumiały, spokojny i dostosowany do jego poziomu rozwoju;</p><p>• reaguje na potrzeby dziecka bez zbędnej zwłoki, z troską i cierpliwością;</p><p>• wspiera samodzielność i autonomię dziecka, nie wyręczając go w czynnościach, które może wykonać samo;</p><p>• nigdy nie zawstydza, nie wyśmiewa ani nie poniża dziecka — ani słowem, ani gestem, ani reakcją niewerbalną.</p><p><b>Personelowi bezwzględnie zabrania się:</b></p><p>• stosowania jakichkolwiek kar cielesnych wobec dzieci;</p><p>• krzyczenia na dziecko, grożenia mu lub straszenia go w celu wymuszenia posłuszeństwa;</p><p>• izolowania dziecka jako formy kary (np. zamykania w osobnym pomieszczeniu);</p><p>• jakichkolwiek zachowań o charakterze dyskryminującym ze względu na pochodzenie, wygląd, sytuację rodzinną lub niepełnosprawność dziecka;</p><p>• nawiązywania z dzieckiem relacji wykraczających poza rolę zawodową opiekuna.</p><h4>4. Relacje z rodzicami</h4><p>• Personel traktuje rodziców jako partnerów we wspólnej trosce o dobro dziecka.</p><p>• Komunikacja z rodzicami jest rzetelna, uprzejma i oparta na faktach.</p><p>• Personel zachowuje poufność informacji o dziecku i rodzinie, nie udostępniając ich osobom nieuprawnionym ani nie omawiając ich poza Żłobkiem.</p><p>• Ewentualne trudności lub konflikty z rodzicami personel zgłasza dyrektorowi, nie rozwiązując ich samodzielnie w sposób naruszający zasady kultury osobistej.</p><h4>5. Relacje między personelem</h4><p>• Personel współpracuje ze sobą w duchu wzajemnego szacunku, otwartości i wsparcia.</p><p>• Uwagi dotyczące pracy współpracownika przekazywane są bezpośrednio tej osobie lub dyrekcji — nie omawiane w obecności dzieci lub rodziców.</p><p>• Konflikty między pracownikami rozwiązywane są zgodnie z drogą określoną w systemie wewnętrznej komunikacji (zob. standard 12.5 Księgi Standardów) — poprzez rozmowę bezpośrednią, a w razie potrzeby z udziałem dyrektora jako mediatora.</p><p>• Personel dba o pozytywną atmosferę pracy zespołowej, wolną od plotek, wykluczania i nierównego traktowania.</p><h4>6. Ochrona prywatności i wizerunku</h4><p>• Personel nie publikuje wizerunku dzieci, rodziców ani współpracowników w prywatnych mediach społecznościowych ani innych kanałach publicznych.</p><p>• Zdjęcia i nagrania dzieci wykonywane są wyłącznie w celach określonych w Polityce Ochrony Danych Osobowych (RODO) i za zgodą rodziców, z użyciem sprzętu należącego do Żłobka.</p><p>• Personel zachowuje w tajemnicy dane osobowe i informacje o sytuacji rodzinnej dzieci, uzyskane w związku z wykonywaną pracą — również po ustaniu zatrudnienia.</p><h4>7. Obowiązek reagowania na krzywdzenie</h4><p>• Każdy pracownik ma obowiązek niezwłocznego zgłoszenia dyrektorowi wszelkich niepokojących sygnałów mogących wskazywać na krzywdzenie dziecka — przez inną osobę z personelu, rodzica lub inną osobę trzecią.</p><p>• Zgłoszenie następuje zgodnie z trybem opisanym w Polityce Ochrony Dzieci przed Krzywdzeniem w Zespole Żłobków Tęczowy Domek Anna Dwojak.</p><p>• Bierność wobec podejrzenia krzywdzenia dziecka stanowi naruszenie niniejszego Kodeksu.</p><h4>8. Konsekwencje naruszenia Kodeksu</h4><p><b>Naruszenie zasad niniejszego Kodeksu może skutkować, w zależności od wagi naruszenia:</b></p><p>• rozmową dyscyplinującą i wskazaniem zakresu koniecznej poprawy;</p><p>• upomnieniem lub naganą w rozumieniu Kodeksu pracy;</p><p>• rozwiązaniem umowy o pracę, w tym — w przypadkach najcięższych naruszeń (krzywdzenie dziecka, przemoc) — bez zachowania okresu wypowiedzenia;</p><p>• zgłoszeniem sprawy odpowiednim organom (policja, sąd rodzinny), jeśli zachowanie może wypełniać znamiona czynu zabronionego.</p>";
+var STD_THEMES={"9": ["Poznanie dzieci", "Zapoznanie z salą", "Zapoznanie z zabawkami", "Poznanie rytmu dnia", "Poznajemy się wzajemnie", "Poznajemy najbliższe otoczenie", "Pierwsze piosenki i wiersze", "Dzień kropki", "Dzień Chłopaka", "Świat zabawek", "Poznajemy części ciała", "Dzień dobry, do widzenia -nauka przywitania się i pożegnania", "Kolorowa jesień", "Poznajemy pory roku -  Jesień", "Dary Pani Jesieni", "Jesienne bukiety, korale Pani Jesieni", "Las i jego mieszkańcy"], "10": ["To ja, to moja grupa", "Jesień w parku i w lesie", "Dzień drzewa – porównywanie drzew w zależności od pór roku", "Jesienne owoce i warzywa", "W owocowym sadzie – jabłko, gruszka, śliwka", "Poznajemy warzywa – marchewka, dynia, ogórek", "Dzień uśmiechu – pamiętamy o czarodziejskich słowach : proszę, dziękuję, przepraszam", "Praca w ogrodzie", "Na straganie – witaminki dla chłopczyka i dziewczynki", "Dzień poczty – praca listonosza", "Dzieci listy piszą", "Dbamy o zdrowie - dzień mycia rąk - przestrzegamy zasad higieny", "Kasztankowy ludzik", "Zwierzęta przygotowują się do zimy (wiewiórka, jeż)", "Odloty ptaków, ptasie smakołyki", "Ruch to zdrowie"], "11": ["Niedźwiedź układa się do snu", "Zapasy zimowe zwierząt", "Jesienna pogada – ubieramy się odpowiednio", "Ćwiczymy spostrzegawczość – szukanie", "Historyjki obrazkowe", "Dzień jeża", "Dzień misia", "Święto ziemniaka", "Pomagamy zwierzętom przetrwać zimę – np. Kłopoty Burka z podwórka", "W świecie bajek, poznajemy postacie z bajek,", "Dzień kredki", "Kolory – rozróżniamy kolory (czerwony, zielony, żółty, niebieski)", "Kształty – koło, kwadrat, trójkąt"], "12": ["Praca górnika", "Barbórka (spotkanie z górnikami)", "Kraina Mikołaja", "Spotkanie z Mikołajem", "Kolory – doświadczenia z kolorami", "Zima - Pory roku", "Przyjechała do nas Pani Zima", "Zwierzęta zimą", "Zimo baw się z nami - Zimowe ubrania", "Dzień ryby", "Święta tuż, tuż – ozdoby choinkowe", "Zwyczaje i tradycje Świąt Bożego Narodzenia", "Kartka Bożonarodzeniowa", "Przy wigilijnym stole"], "1": ["Dzień śniegu", "Poznajemy życie i zwyczaje Pingwina", "Sporty zimowe – zachęcanie do aktywnego spędzania czasu", "Karnawał (maski i dekoracje) – stworzenie radosnego nastroju", "Bal Przebierańców w żłobku – wspólna zabawa przy muzyce", "Kolory – zabawy badawcze", "Proszę, dziękuję, przepraszam – czarodziejskie słowa", "Moja Rodzina", "Dzień Babci i Dziadka", "Dzień Kubusia Puchatka", "Dzień klocków LEGO"], "2": ["Co za Bałwan stoi tam…….", "Bezpieczne zabawy zimą", "Zimowa olimpiada", "Zawody sportowe", "Mali badacze - doświadczenia", "Walentynki", "Dzień kota", "Dzień wody", "Zwierzęta i ich domy", "Zabawa w teatr", "Dzień dinozaura"], "3": ["Dzień/noc -rozróżniamy pory dnia", "Żywioły (wiatr) – charakterystyczne cechy", "Dzień dentysty", "Dzień Kobiet", "Dzień Piegów", "Dzień Motyli", "Dzień Żaby", "Dzień teatru", "Wiosna – pory roku", "Pierwsze oznaki wiosny", "Pogoda wiosenna", "Kolorowa szafa (ubrania)", "Nasz ogród się zieleni", "W parku", "Witamy Panią Wiosnę", "Wiosenna łąka (owady i rośliny)", "Powrót bocianów", "Wiosenne sadzonki"], "4": ["Dzień książki dla dzieci", "Dzień tęczy", "Mój dom (pomieszczenia)", "Dzień czekolady", "Bawimy się kolorami", "Święta wielkanocne – zwyczaje i obrzędy", "Pisanki", "Dzień konia", "Miasto / wieś – różnice i podobieństwa", "Dzień ziemi", "Dzień tańca"], "5": ["Polska - mój kraj", "Święto flagi", "Dzień Strażaka", "Poznajemy zawody", "Majowy deszczyk", "Dzień kosmosu", "Dzień żółwia i ślimaka", "Dzień bociana", "Dzień Matki"], "6": ["Dzień Dziecka", "Poznajemy dzieci na różnych kontynentach", "Bezpiecznie na ulicy, na wakacjach", "Poznajemy zmysły", "Pojazdy (lądowe, wodne i powietrzne)", "Jedziemy na wakacje", "Zwierzęta domowe", "Lato - pory roku (charakterystyczne cechy)", "Historyjki obrazkowe", "W sadzie", "Dzień oceanów", "Dzień Ojca"], "7": ["Utrwalenie poznanych piosenek i wierszyków", "Utrwalenie zdobytej wiedzy", "Wakacyjne gry i zabawy"], "8": ["Utrwalenie poznanych piosenek i wierszyków", "Utrwalenie zdobytej wiedzy", "Wakacyjne gry i zabawy"]};
+var stdYearF=null;
 var STD_NAMES={1:'Plan opiekuńczo-wychowawczo-edukacyjny',2:'Procedury organizacji pracy',3:'Komunikacja z rodzicami',4:'Respektowanie praw dzieci',5:'Bezpieczne relacje z dziećmi',6:'Przynależność i uważność',7:'Poznawanie świata',8:'Mówienie i porozumiewanie się',9:'Sprawność fizyczna i zmysły',10:'Twórcza ekspresja i kultura',11:'Praca na podstawie Planu OWE',12:'Organizacja pracy personelu',13:'Bezpieczeństwo i zdrowie dzieci',14:'Aranżacja przestrzeni',15:'Adaptacja dzieci',16:'Współpraca z rodzicami',17:'Włączanie rodziców w życie żłobka',18:'Kompetencje rodzicielskie'};
 var STD_ST={ok:['✔','Spełnione','#DFF2E1','#2E7D4F'],part:['◐','Częściowo','#FFF1CC','#8A6100'],no:['✘','Brak','#FBDADA','#A3263A'],chk:['◎','Do potwierdzenia','#E3ECFA','#3A5BA0']};
 var STD_TNC=['tak','czasami','nie'], STD_REL=['wysoka','dobra','wymaga pracy'], STD_TCN=['tak','częściowo','nie'];
@@ -2386,7 +2393,7 @@ function _stdF(kind){
    sa_pos:[{k:'date',t:'date',l:'Data wypełnienia'},{k:'items',t:'scale',l:'Działania wspierające samodzielność przy posiłkach',src:STD_POS,o:STD_TNC},conc,{k:'plan',t:'ta',l:'Co konkretnie poprawię w tym roku?'}],
    sa_rel:[{k:'date',t:'date',l:'Data wypełnienia'},{k:'items',t:'scale',l:'Interakcje z dziećmi – oceń siebie',src:STD_RELI,o:STD_REL,ex:'Przykład z mojej pracy / plan poprawy'},conc],
    owe_m:[{k:'group',t:'sel',l:'Grupa',o:grp},{k:'month',t:'month',l:'Miesiąc'},{k:'rows',t:'rows',l:'Tematyka wg Planu OWE i Planu Dnia – czy zrealizowano?',o:STD_TCN},{k:'udalo',t:'ta',l:'Co szczególnie się udało? Jak reagowały dzieci?'},{k:'zmiany',t:'ta',l:'Co przenosimy / zmieniamy w kolejnym miesiącu (i dlaczego)?'}],
-   train:[{k:'emp',t:'sel',l:'Pracownik',o:allU,dir:1},{k:'date',t:'date',l:'Data szkolenia'},{k:'temat',t:'tx',l:'Temat szkolenia'},{k:'forma',t:'sel',l:'Forma',o:[['wewnętrzne','wewnętrzne (w żłobku)'],['zewnętrzne','zewnętrzne'],['online','online / webinar']]},{k:'org',t:'tx',l:'Prowadzący / organizator'},{k:'h',t:'num',l:'Liczba godzin zegarowych',st:'0.5'},{k:'notatka',t:'ta',l:'Krótka notatka: czego się nauczyłam i co zastosuję w pracy'}],
+   train:[{k:'emp',t:'sel',l:'Pracownik',o:allU,dir:1,edit:1},{k:'emps',t:'users',l:'Uczestnicy szkolenia (zaznacz wszystkich – każdy dostanie wpis)',o:allU,dir:1,nw:1},{k:'date',t:'date',l:'Data szkolenia'},{k:'temat',t:'tx',l:'Temat szkolenia'},{k:'forma',t:'sel',l:'Forma',o:[['wewnętrzne','wewnętrzne (w żłobku)'],['zewnętrzne','zewnętrzne'],['online','online / webinar']]},{k:'org',t:'tx',l:'Prowadzący / organizator'},{k:'h',t:'num',l:'Liczba godzin zegarowych',st:'0.5'},{k:'notatka',t:'ta',l:'Krótka notatka: czego się nauczyłam i co zastosuję w pracy'}],
    par_grp:[{k:'group',t:'sel',l:'Grupa',o:grp},{k:'date',t:'date',l:'Data zebrania'},{k:'notified',t:'date',l:'Kiedy powiadomiono rodziców?',h:'Wymóg: min. 14 dni przed spotkaniem.',chk14:'date'},{k:'kanal',t:'sel',l:'Jak powiadomiono?',o:[['aplikacja','aplikacja / komunikator'],['e-mail','e-mail'],['tablica','tablica ogłoszeń'],['osobiście','osobiście']]},{k:'temat',t:'ta',l:'Tematyka spotkania'},{k:'obecni',t:'num',l:'Liczba obecnych rodziców'},{k:'ustalenia',t:'ta',l:'Ustalenia i uwagi rodziców',opt:1}],
    par_ind:[{k:'group',t:'sel',l:'Grupa',o:grp},{k:'child',t:'child',l:'Dziecko'},{k:'date',t:'date',l:'Data rozmowy'},{k:'rodzaj',t:'sel',l:'Rodzaj rozmowy',o:[['planowana','planowana (np. o rozwoju dziecka)'],['doraźna','doraźna – na prośbę rodzica / pilna']]},{k:'notified',t:'date',l:'Kiedy powiadomiono rodzica?',h:'Przy rozmowach planowanych – min. 14 dni wcześniej.',chk14:'date',only:['rodzaj','planowana']},{k:'tematy',t:'ta',l:'Główne tematy rozmowy'},{k:'ustalenia',t:'ta',l:'Ustalenia',opt:1}],
    team:[{k:'date',t:'date',l:'Data spotkania'},{k:'temat',t:'tx',l:'Temat spotkania'},{k:'ucz',t:'users',l:'Uczestnicy',o:allU},{k:'ustalenia',t:'ta',l:'Ustalenia i zadania (kto, do kiedy)'}],
@@ -2400,6 +2407,8 @@ function _stdF(kind){
 }
 
 // ── pomocnicze ──
+function _stdThemeRows(m){var t=STD_THEMES[String(+String(m||'').slice(5))]||[];var r=t.map(function(x){return {t:x,s:'',u:''};});
+  r.push({t:'Zajęcia stałe z Planu Dnia (gimnastyka, muzykoterapia, bajkoterapia, codzienny pobyt na powietrzu)',s:'',u:''});return r;}
 function _stdYear(d){return _schoolYearOf(d||today());}
 function _stdAll(){var m=S.stdDocs||{};return Object.keys(m).map(function(k){return m[k];}).filter(Boolean);}
 function _stdList(kind,fn){return _stdAll().filter(function(r){return r.kind===kind&&(!fn||fn(r));}).sort(function(a,b){return String(b.data.date||b.data.month||b.ts||'').localeCompare(String(a.data.date||a.data.month||a.ts||''));});}
@@ -2461,11 +2470,19 @@ function renderStandardy(main){
   S.stdDocs=S.stdDocs||{};
   if(stdForm){_stdRenderForm(main);return;}
   if(stdView==='view'&&stdViewRec){var r=(S.stdDocs||{})[stdViewRec];if(r){_stdRenderView(main,r);return;}stdView='home';}
-  if(stdView==='acks'){_stdRenderAcks(main);return;}
-  if(stdView==='audit'&&isAdmin()){_stdRenderAudit(main);return;}
   if(stdView==='list'&&stdListKind){_stdRenderList(main,stdListKind);return;}
-  if(stdView==='sigs'&&isAdmin()){_stdRenderSigs(main);return;}
+  if(!isAdmin()&&(stdView==='audit'||stdView==='sigs'))stdView='home';
   main.appendChild(el('div',{class:'section-title'},'📘 Standardy opieki'));
+  var tabs=el('div',{class:'std-tabs'});
+  var T=isAdmin()?[['home','📊','Pulpit'],['regs','📚','Rejestry'],['audit','📋','Karta'],['sigs','✍️','Podpisy']]:[['home','✅','Moje zadania'],['regs','📚','Rejestry'],['acks','✍️','Dokumenty']];
+  T.forEach(function(t){var b=el('button',{class:'std-tab'+(stdView===t[0]?' on':'')},'<span>'+t[1]+'</span>'+t[2]);
+    if(t[0]==='acks'){var n=STD_ACK.length-_stdAckCount(S.currentUser.id);if(n)b.innerHTML+='<i>'+n+'</i>';}
+    b.onclick=function(){stdAckOpen=null;_stdGo(t[0]);};tabs.appendChild(b);});
+  main.appendChild(tabs);
+  if(stdView==='acks'){_stdRenderAcks(main);return;}
+  if(stdView==='audit'){_stdRenderAudit(main);return;}
+  if(stdView==='sigs'){_stdRenderSigs(main);return;}
+  if(stdView==='regs'){_stdRenderRegs(main);return;}
   if(isAdmin())_stdRenderDir(main);else _stdRenderEmp(main);
 }
 function _stdTile(ic,t,s,state,fn){
@@ -2496,10 +2513,7 @@ function _stdRenderEmp(main){
   card.appendChild(_stdTile('🗓️','Weryfikacja Planu OWE – '+(me.group||''),gt.length?gt.length+' '+(gt.length===1?'miesiąc czeka':'miesiące czekają')+' na podsumowanie':(lastM?'ostatnio: '+_stdMonthPL(lastM.data.month)+' ✓':'co miesiąc, do 5. dnia kolejnego'),gt.length?'late':'done',function(){if(gt.length)gt[0].go();else{stdListKind='owe_m';_stdGo('list');}}));
   _stdList('obs_z',function(r){return r.data.emp===me.id&&!r.ack;}).forEach(function(r){card.appendChild(_stdTile('👀','Informacja zwrotna od dyrektora','obserwacja z '+_fmtDatePL(r.data.date)+' – przeczytaj i potwierdź','late',function(){stdView='view';stdViewRec=r.id;render();window.scrollTo(0,0);}));});
   main.appendChild(card);
-  _stdBtnGrid(main,['owe_m','par_grp','par_ind','train'],'📝 Rejestry – dopisuj na bieżąco');
-  var mine=_stdAll().filter(function(r){return r.kind==='obs_z'&&r.data.emp===me.id;});
-  var past=_stdAll().filter(function(r){return (r.kind.indexOf('sa_')===0&&r.emp===me.id);}).concat(mine).sort(function(a,b){return String(b.data.date).localeCompare(String(a.data.date));});
-  if(past.length){var pc=el('div',{class:'card'});pc.appendChild(el('div',{class:'card-h'},'📄 Moje dokumenty'));past.forEach(function(r){pc.appendChild(_stdDocRow(r));});main.appendChild(pc);}
+  main.appendChild(btn('📚 Rejestry – zebrania, rozmowy, szkolenia, Plan OWE','btn-o full',function(){_stdGo('regs');}));
 }
 function _stdRenderDir(main){
   var yr=_stdYear(),c=_stdCfg(),emps=_stdEmps();
@@ -2558,13 +2572,29 @@ function _stdRenderDir(main){
   var open=_stdList('complaint',function(r){return !r.data.odp;});
   dc.appendChild(_stdTile('📮','Skargi, wnioski i uwagi rodziców',open.length?open.length+' bez odpowiedzi – termin 14 dni roboczych':'wszystkie rozpatrzone ✓',open.length?'late':'done',function(){stdListKind='complaint';_stdGo('list');}));
   main.appendChild(dc);
-  _stdBtnGrid(main,['team','obs_z','train','newemp','owe_m','par_grp','par_ind','survey','complaint','owe_y'],'📚 Wszystkie rejestry');
-  var sc=el('div',{class:'card'});sc.appendChild(el('div',{class:'card-h'},'✍️ Potwierdzenia dokumentów'));
-  sc.appendChild(el('div',{class:'muted',style:'margin-bottom:8px'},'Kto potwierdził zapoznanie z Kodeksem i procedurami (std 13.1–13.2).'));
-  sc.appendChild(btn('Zobacz listę podpisów','btn-o btn-sm',function(){_stdGo('sigs');}));
-  main.appendChild(sc);
+  var tk=el('div',{class:'card std-hero'});tk.appendChild(el('div',{class:'card-h'},'📁 Teczka do kontroli'));
+  tk.appendChild(el('div',{class:'muted',style:'margin-bottom:10px'},'Jednym kliknięciem drukujesz komplet na kontrolę: kartę 80 wymagań, ocenę roczną, listę podpisów, wszystkie rejestry z roku i pełną treść dokumentów.'));
+  tk.appendChild(btn('📁 Drukuj teczkę – rok '+yr,'btn-p full',function(){_stdPrintFolder(yr);}));
+  main.appendChild(tk);
 }
 
+function _stdRenderRegs(main){
+  var emp=['owe_m','par_grp','par_ind','train'];
+  if(isAdmin()){
+    _stdBtnGrid(main,['team','obs_z','train','newemp'],'👩 Zespół');
+    _stdBtnGrid(main,['owe_m','owe_y'],'🗓️ Plan OWE');
+    _stdBtnGrid(main,['par_grp','par_ind','survey','complaint'],'👨‍👩‍👧 Rodzice');
+    var tk=el('div',{class:'card'});tk.appendChild(el('div',{class:'card-h'},'📁 Teczka do kontroli'));
+    var ys=el('select',{class:'fs',style:'margin-bottom:10px'});var y0=+_stdYear().slice(0,4);[y0,y0-1].forEach(function(v){var l=v+'/'+String(v+1).slice(2);ys.appendChild(el('option',{value:l},'Rok szkolny '+l));});
+    tk.appendChild(ys);tk.appendChild(btn('📁 Drukuj teczkę','btn-p full',function(){_stdPrintFolder(ys.value);}));main.appendChild(tk);
+  } else {
+    _stdBtnGrid(main,emp,'📝 Dopisuj na bieżąco');
+    var me=S.currentUser,mine=_stdAll().filter(function(r){return (r.kind.indexOf('sa_')===0&&r.emp===me.id)||(r.kind==='obs_z'&&r.data.emp===me.id);}).sort(function(a,b){return String(b.data.date).localeCompare(String(a.data.date));});
+    var pc=el('div',{class:'card'});pc.appendChild(el('div',{class:'card-h'},'📄 Moje samooceny i obserwacje'));
+    if(!mine.length)pc.appendChild(el('div',{class:'muted'},'Jeszcze nic – samooceny znajdziesz w „Moje zadania”.'));
+    mine.forEach(function(r){pc.appendChild(_stdDocRow(r));});main.appendChild(pc);
+  }
+}
 // ── lista rejestru ──
 function _stdDocRow(r){
   var K=STD_K[r.kind]||{ic:'📄',t:''},d=r.data||{},sub='';
@@ -2588,12 +2618,14 @@ function _stdDocRow(r){
 }
 function _stdRenderList(main,kind){
   var K=STD_K[kind];
-  var back=el('button',{class:'back-btn'},'← Standardy');back.onclick=function(){_stdGo('home');};main.appendChild(back);
+  var back=el('button',{class:'back-btn'},'← Rejestry');back.onclick=function(){_stdGo('regs');};main.appendChild(back);
   main.appendChild(el('div',{class:'section-title'},K.ic+' '+K.s));
   var info={owe_m:'Na koniec każdego miesiąca opiekunka grupy zaznacza, co z Planu OWE zrealizowano, i zapisuje krótkie wnioski.',train:'Każdy pracownik: min. 10 godzin zegarowych szkoleń w roku. Wpisuj każde szkolenie, także wewnętrzne.',par_grp:'Min. 1 zebranie grupowe w roku. Rodziców trzeba powiadomić min. 14 dni wcześniej.',par_ind:'Rozmowy o rozwoju dziecka. Planowane – z co najmniej dwutygodniowym wyprzedzeniem.',team:'Spotkania wewnętrzne personelu – nie rzadziej niż raz w miesiącu, z krótką notatką.',obs_z:'Nadzór nad realizacją Planu OWE: obserwacja zajęć i informacja zwrotna dla opiekunki.',newemp:'Plan wdrożenia, przekazane dokumenty i ocena końcowa po okresie adaptacyjnym.',survey:'Badanie satysfakcji rodziców min. raz w roku i działania podjęte na podstawie wyników.',complaint:'Termin odpowiedzi: 14 dni roboczych od zgłoszenia (Regulamin § 16).',owe_y:'Coroczna analiza Planu OWE i jego konsultacja z rodzicami.'}[kind];
   if(info)main.appendChild(el('div',{class:'muted',style:'margin:-6px 0 12px'},info+' <span class="badge">std '+K.std+'</span>'));
   if(K.who!=='dir'||isAdmin())main.appendChild(btn('➕ '+(kind==='train'?'Dodaj szkolenie':'Nowy wpis'),'btn-p full',function(){_stdOpenForm(kind);}));
+  var yrF=stdYearF||_stdYear();
   var me=S.currentUser,list=_stdList(kind,function(r){
+    if(yrF!=='all'&&_stdRecYear(r)!==yrF)return false;
     if(isAdmin())return true;
     if(kind==='train')return r.data.emp===me.id;
     if(kind==='obs_z')return r.data.emp===me.id;
@@ -2605,7 +2637,11 @@ function _stdRenderList(main,kind){
     main.appendChild(sum);
   }
   var lc=el('div',{class:'card',style:'margin-top:12px'});
-  lc.appendChild(el('div',{class:'card-h'},'📄 Zapisane ('+list.length+')'));
+  var lh=el('div',{class:'std-lh'});lh.appendChild(el('div',{class:'card-h',style:'margin:0'},'📄 Zapisane ('+list.length+')'));
+  var yf=el('select',{class:'fs',style:'width:auto;padding:6px 10px;font-size:14px'});var y0=+_stdYear().slice(0,4);
+  [[y0+'/'+String(y0+1).slice(2),'ten rok szkolny'],[(y0-1)+'/'+String(y0).slice(2),'poprzedni rok'],['all','wszystkie lata']].forEach(function(o){var op=el('option',{value:o[0]},o[1]);if(o[0]===yrF)op.selected=true;yf.appendChild(op);});
+  yf.onchange=function(){stdYearF=yf.value;render();};lh.appendChild(yf);lc.appendChild(lh);
+  if(list.length)lc.appendChild(btn('🖨️ Drukuj rejestr jako tabelę','btn-pr btn-sm',function(){printDoc(K.s,_stdRegHtml(kind,list,yrF==='all'?'wszystkie lata':yrF));}));
   if(!list.length)lc.appendChild(el('div',{class:'empty',style:'padding:14px'},'<div class="empty-icon">'+K.ic+'</div><div>Jeszcze nic nie zapisano</div>'));
   list.forEach(function(r){lc.appendChild(_stdDocRow(r));});
   main.appendChild(lc);
@@ -2617,7 +2653,7 @@ function _stdOpenForm(kind,preset,rec){
   if(rec){d=JSON.parse(JSON.stringify(rec.data||{}));}
   else{
     d.date=today();
-    if(kind==='owe_m'){d.group=me.group||(S.groups||[])[0];d.month=_stdPrevMonth();d.rows=[{t:'',s:'',u:''},{t:'',s:'',u:''},{t:'',s:'',u:''}];}
+    if(kind==='owe_m'){d.group=me.group||(S.groups||[])[0];d.month=_stdPrevMonth();}
     if(kind==='par_grp'||kind==='par_ind')d.group=me.group||(S.groups||[])[0];
     if(kind==='train')d.emp=me.id;
     if(kind==='survey'||kind==='owe_y')d.year=_stdYear();
@@ -2626,6 +2662,7 @@ function _stdOpenForm(kind,preset,rec){
     if(kind.indexOf('sa_')===0)d.items={};
   }
   if(preset)Object.keys(preset).forEach(function(k){d[k]=preset[k];});
+  if(kind==='owe_m'&&!rec)d.rows=_stdThemeRows(d.month);
   stdForm={kind:kind,id:rec?rec.id:null,data:d,emp:rec?rec.emp:(isAdmin()&&kind.indexOf('sa_')===0?null:me.id)};
   currentTab='standardy';render();window.scrollTo(0,0);
 }
@@ -2644,6 +2681,8 @@ function _stdRenderForm(main){
   var fields=_stdF(f.kind);
   fields.forEach(function(fd){
     if(fd.dir&&!isAdmin())return;
+    if(fd.edit&&!f.id&&f.kind==='train')return;
+    if(fd.nw&&f.id)return;
     if(fd.only&&d[fd.only[0]]!==fd.only[1])return;
     _stdField(fc,fd,d);
   });
@@ -2662,6 +2701,7 @@ function _stdField(box,fd,d){
     var warn=el('div',{class:'std-warn'});
     var chk=function(){if(!fd.chk14)return;var a=d[fd.k],b=d[fd.chk14];if(a&&b&&_stdDays(a,b)<14){warn.textContent='⚠️ Tylko '+_stdDays(a,b)+' dni przed spotkaniem – standard wymaga min. 14 dni.';warn.style.display='block';}else warn.style.display='none';};
     i.oninput=function(){d[fd.k]=i.value;chk();};i.onchange=i.oninput;
+    if(fd.t==='month'&&stdForm&&stdForm.kind==='owe_m'&&!stdForm.id){i.onchange=function(){d[fd.k]=i.value;var empty=!(d.rows||[]).some(function(r){return r.s||r.u;});if(empty){d.rows=_stdThemeRows(i.value);render();}};}
     g.appendChild(i);if(fd.chk14){g.appendChild(warn);chk();}
   } else if(fd.t==='ta'){
     var ta=el('textarea',{class:'fta',rows:'3'});ta.value=d[fd.k]||'';ta.oninput=function(){d[fd.k]=ta.value;};g.appendChild(ta);
@@ -2675,6 +2715,12 @@ function _stdField(box,fd,d){
     s2.onchange=function(){d[fd.k]=s2.value;};g.appendChild(s2);
   } else if(fd.t==='users'||fd.t==='checks'){
     var arr=d[fd.k]=d[fd.k]||[];var w=el('div',{class:'std-checks no-req'});
+    var allRow=el('div',{class:'std-row',style:'margin-bottom:4px'});
+    var setAll=function(on){arr.length=0;if(on)opts.forEach(function(o){arr.push(o[0]);});Array.prototype.forEach.call(w.querySelectorAll('input[type=checkbox]'),function(x){x.checked=on;});};
+    allRow.appendChild(btn(fd.t==='users'?'✔ Zaznacz wszystkich':'✔ Zaznacz wszystkie','btn-o btn-sm',function(){setAll(true);}));
+    if(fd.t==='users')allRow.appendChild(btn('👩 Tylko opiekunki','btn-o btn-sm',function(){setAll(false);_stdEmps().forEach(function(e){if(opts.some(function(o){return o[0]===e.id;}))arr.push(e.id);});Array.prototype.forEach.call(w.querySelectorAll('input[type=checkbox]'),function(x,i){x.checked=arr.indexOf(opts[i][0])>=0;});}));
+    allRow.appendChild(btn('✕ Odznacz','btn-o btn-sm',function(){setAll(false);}));
+    w.appendChild(allRow);
     opts.forEach(function(o){var l=el('label',{class:'std-chk'});var c=el('input',{type:'checkbox'});c.checked=arr.indexOf(o[0])>=0;
       c.onchange=function(){var i2=arr.indexOf(o[0]);if(c.checked&&i2<0)arr.push(o[0]);if(!c.checked&&i2>=0)arr.splice(i2,1);};
       l.appendChild(c);l.appendChild(el('span',{},_esc(o[1])));w.appendChild(l);});
@@ -2693,6 +2739,9 @@ function _stdField(box,fd,d){
     });
   } else if(fd.t==='rows'){
     d.rows=d.rows||[];
+    g.appendChild(el('div',{class:'std-h',style:'margin:-2px 0 8px'},'💡 Tematy wczytały się z Planu OWE dla wybranego miesiąca. Zaznacz przy każdym, czy zrealizowano. Możesz usunąć lub dopisać tematy.'));
+    var allB=el('div',{class:'std-row',style:'margin-bottom:8px'});
+    allB.appendChild(btn('✔ Zaznacz wszystkie „tak”','btn-o btn-sm',function(){d.rows.forEach(function(r){if(!r.s)r.s='tak';});draw();}));g.appendChild(allB);
     var rw=el('div',{});
     var draw=function(){rw.innerHTML='';d.rows.forEach(function(rr,ri){
       var b=el('div',{class:'std-rowbox'});
@@ -2704,7 +2753,7 @@ function _stdField(box,fd,d){
       if(d.rows.length>1){var del=el('button',{type:'button',class:'std-x'},'✕ usuń');del.onclick=function(){d.rows.splice(ri,1);draw();};b.appendChild(del);}
       rw.appendChild(b);});};
     draw();g.appendChild(rw);
-    g.appendChild(btn('➕ Dodaj temat','btn-o btn-sm',function(){d.rows.push({t:'',s:'',u:''});draw();}));
+    g.appendChild(btn('➕ Kolejny temat','btn-o btn-sm',function(){d.rows.push({t:'',s:'',u:''});draw();}));
   }
   if(fd.h)g.appendChild(el('div',{class:'std-h'},'💡 '+_esc(fd.h)));
   box.appendChild(g);
@@ -2712,11 +2761,19 @@ function _stdField(box,fd,d){
 function _stdSubmit(){
   var f=stdForm,d=f.data,K=STD_K[f.kind];
   if(f.kind==='team'&&!(d.ucz||[]).length){showToast('⚠️ Zaznacz uczestników spotkania');return;}
+  if(f.kind==='train'&&!f.id&&isAdmin()){
+    var em=(d.emps||[]);if(!em.length){showToast('⚠️ Zaznacz uczestników szkolenia');return;}
+    var m=Object.assign({},S.stdDocs||{});
+    em.forEach(function(e){var dd=JSON.parse(JSON.stringify(d));delete dd.emps;dd.emp=e;var id=uid();m[id]={id:id,kind:'train',emp:e,by:S.currentUser.id,bySig:mySig(),ts:new Date().toISOString(),data:dd};});
+    setState({stdDocs:m});logChange('Zapisano szkolenie: '+(d.temat||'')+' ('+em.length+' os.)');showToast('Zapisano szkolenie dla '+em.length+' os. ✓');stdForm=null;stdListKind='train';stdView='list';render();window.scrollTo(0,0);return;}
   if(f.kind==='owe_m'){var dup=_stdList('owe_m',function(r){return r.data.group===d.group&&r.data.month===d.month&&r.id!==f.id;});if(dup.length){showToast('⚠️ '+d.group+' ma już podsumowanie za '+_stdMonthPL(d.month));return;}}
   var old=f.id?(S.stdDocs||{})[f.id]:null;
   var rec=old?Object.assign({},old,{data:d,editedAt:new Date().toISOString(),editedBy:mySig()}):{id:uid(),kind:f.kind,emp:f.emp||(K.who==='emp'?S.currentUser.id:null),by:S.currentUser.id,bySig:mySig(),ts:new Date().toISOString(),data:d};
   if(f.kind==='train'&&d.emp)rec.emp=d.emp;
-  _stdSave(rec);logChange((old?'Poprawiono: ':'Zapisano: ')+K.t+(rec.emp?' — '+userSig(_stdU(rec.emp)):''));
+  _stdSave(rec);
+  try{if(!old&&f.kind==='obs_z'&&d.emp)sendNotification(d.emp,'👀 Masz nową informację zwrotną z obserwacji zajęć – przeczytaj i potwierdź w zakładce Standardy.');
+    if(!old&&f.kind.indexOf('sa_')===0&&!isAdmin()){var ad=(S.users||[]).find(function(u){return u.role==='admin';});if(ad)sendNotification(ad.id,'📘 '+mySig()+' wypełniła: '+K.t+'.');}}catch(_e){}
+  logChange((old?'Poprawiono: ':'Zapisano: ')+K.t+(rec.emp?' — '+userSig(_stdU(rec.emp)):''));
   showToast('Zapisano ✓');stdForm=null;stdView='view';stdViewRec=rec.id;render();window.scrollTo(0,0);
 }
 
@@ -2761,6 +2818,7 @@ function _stdRenderView(main,r){
   var row=el('div',{class:'std-row',style:'margin-top:12px'});
   row.appendChild(btn('🖨️ Drukuj','btn-pr btn-sm',function(){_stdPrint(r);}));
   if(_stdCanEdit(r))row.appendChild(btn('✏️ Popraw','btn-o btn-sm',function(){_stdOpenForm(r.kind,null,r);}));
+  if(isAdmin()&&r.kind==='complaint'&&!r.data.odp)row.appendChild(btn('✔ Odpowiedziałam dziś','btn-g btn-sm',function(){var rozp=prompt('Jak rozpatrzono sprawę? (krótko)',r.data.rozp||'');if(rozp===null)return;var m=Object.assign({},S.stdDocs||{});m[r.id]=Object.assign({},r,{data:Object.assign({},r.data,{odp:today(),rozp:rozp||r.data.rozp||''})});setState({stdDocs:m});logChange('Udzielono odpowiedzi na zgłoszenie rodzica');showToast('Zapisano ✓');render();}));
   if(isAdmin())row.appendChild(btn('🗑️ Usuń','btn-o btn-sm',function(){if(!confirm('Przenieść ten dokument do kosza? Można go przywrócić w Admin → Kosz.'))return;
     _trashPush({key:'stdDocs',childId:'',childName:'',entry:Object.assign({},r,{date:r.data.date||''}),label:K.t});var m=Object.assign({},S.stdDocs||{});delete m[r.id];setState({stdDocs:m});logChange('Przeniesiono do kosza: '+K.t);showToast('Przeniesiono do kosza');stdViewRec=null;stdView='home';render();}));
   c.appendChild(row);
@@ -2776,8 +2834,6 @@ function _stdRenderView(main,r){
 
 // ── potwierdzenia dokumentów ──
 function _stdRenderAcks(main){
-  var back=el('button',{class:'back-btn'},'← Standardy');back.onclick=function(){stdAckOpen=null;_stdGo('home');};main.appendChild(back);
-  main.appendChild(el('div',{class:'section-title'},'✍️ Potwierdzenie zapoznania z dokumentami'));
   main.appendChild(el('div',{class:'muted',style:'margin:-6px 0 12px'},'Przeczytaj dokument (pełne wersje na <a href="'+STD_WWW+'" target="_blank" rel="noopener">stronie żłobka</a>) i potwierdź. Potwierdzenie zapisuje się z datą i Twoim imieniem i nazwiskiem.'));
   var me=S.currentUser;
   STD_ACK.forEach(function(doc){
@@ -2793,7 +2849,7 @@ function _stdRenderAcks(main){
       if(!ok){
         var stmt=doc.sign||'Zapoznałam/em się z treścią dokumentu „'+doc.t+'” i zobowiązuję się stosować go w pracy.';
         var l=el('label',{class:'std-chk',style:'margin:12px 0 8px'});var cb=el('input',{type:'checkbox'});l.appendChild(cb);l.appendChild(el('span',{},'<b>'+_esc(stmt)+'</b>'));b.appendChild(l);
-        var g=el('div',{class:'fg'});g.appendChild(el('label',{class:'fl'},'Imię i nazwisko (podpis)'));var ni=el('input',{class:'fi',value:''});g.appendChild(ni);b.appendChild(g);
+        var g=el('div',{class:'fg'});g.appendChild(el('label',{class:'fl'},'Imię i nazwisko (podpis)'));var _me=_stdU(me.id)||me;var ni=el('input',{class:'fi',value:(_me.sig&&String(_me.sig).trim())||''});g.appendChild(ni);b.appendChild(g);
         b.appendChild(btn('✍️ Potwierdzam','btn-p full req-all',function(){if(!cb.checked){showToast('⚠️ Zaznacz oświadczenie');return;}
           var m=Object.assign({},S.stdAck||{});m[me.id+'~'+doc.k]={date:today(),ts:new Date().toISOString(),name:ni.value.trim()};setState({stdAck:m});logChange('Potwierdzono zapoznanie: '+doc.t);showToast('Potwierdzono ✓');stdAckOpen=null;render();}));
       } else b.appendChild(el('div',{class:'std-hint'},'✅ Potwierdzone '+_fmtDatePL(ok.date)+' – '+_esc(ok.name||'')));
@@ -2803,8 +2859,6 @@ function _stdRenderAcks(main){
   });
 }
 function _stdRenderSigs(main){
-  var back=el('button',{class:'back-btn'},'← Standardy');back.onclick=function(){_stdGo('home');};main.appendChild(back);
-  main.appendChild(el('div',{class:'section-title'},'✍️ Lista potwierdzeń'));
   main.appendChild(el('div',{class:'muted',style:'margin:-6px 0 12px'},'Gdy zmienisz dokument, kliknij „Nowa wersja” – wszyscy będą musieli potwierdzić go ponownie. Wydrukowaną listę możesz podpisać i dołączyć do akt.'));
   var users=(S.users||[]).filter(function(u){return u.role==='opiekun';});
   STD_ACK.forEach(function(doc){
@@ -2812,7 +2866,7 @@ function _stdRenderSigs(main){
     users.forEach(function(u){var a=_stdAckOk(u.id,doc.k);var r=el('div',{class:'std-hrow'});r.innerHTML='<span>'+_esc(userSig(u))+'</span><b style="color:'+(a?'#2E7D4F':'#A3263A')+'">'+(a?'✓ '+_fmtDatePL(a.date):'brak')+'</b>';c.appendChild(r);});
     var v=(S.stdAckVer||{})[doc.k];
     c.appendChild(el('div',{class:'muted',style:'margin-top:6px'},v?'Obowiązująca wersja od '+_fmtDatePL(v):''));
-    c.appendChild(btn('🔄 Nowa wersja – poproś o ponowne potwierdzenie','btn-o btn-sm',function(){if(!confirm('Oznaczyć „'+doc.t+'” jako nową wersję? Wszyscy pracownicy będą musieli potwierdzić ją ponownie.'))return;var m=Object.assign({},S.stdAckVer||{});m[doc.k]=today();setState({stdAckVer:m});logChange('Nowa wersja dokumentu: '+doc.t);render();}));
+    c.appendChild(btn('🔄 Nowa wersja – poproś o ponowne potwierdzenie','btn-o btn-sm',function(){if(!confirm('Oznaczyć „'+doc.t+'” jako nową wersję? Wszyscy pracownicy będą musieli potwierdzić ją ponownie.'))return;var m=Object.assign({},S.stdAckVer||{});m[doc.k]=today();setState({stdAckVer:m});_stdEmps().forEach(function(e){sendNotification(e.id,'✍️ Zaktualizowano dokument „'+doc.t+'” – przeczytaj i potwierdź w zakładce Standardy → Dokumenty.');});logChange('Nowa wersja dokumentu: '+doc.t);render();}));
     main.appendChild(c);
   });
   main.appendChild(btn('🖨️ Drukuj listę potwierdzeń','btn-pr full',function(){
@@ -2845,8 +2899,6 @@ function _stdEvidence(k){
   return m[k]||'';
 }
 function _stdRenderAudit(main){
-  var back=el('button',{class:'back-btn'},'← Standardy');back.onclick=function(){_stdGo('home');};main.appendChild(back);
-  main.appendChild(el('div',{class:'section-title'},'📋 Karta sprawdzająca'));
   main.appendChild(el('div',{class:'muted',style:'margin:-6px 0 12px'},'80 wymagań z ministerialnej karty. Statusy wstępnie wpisałam na podstawie Twoich dokumentów – zmieniaj je, gdy coś uzupełnisz. Zielona linijka „📱” pokazuje, co już jest w aplikacji.'));
   var groups={};STD_AUDIT.forEach(function(a){var n=a[0].split('.')[0];(groups[n]=groups[n]||[]).push(a);});
   Object.keys(groups).sort(function(a,b){return a-b;}).forEach(function(n){
@@ -2899,6 +2951,66 @@ function _stdPrintIV1(){
   var wn=((S.stdAudit||{})['_wn_'+yr]||{}).note||'';
   h+='</tbody></table><div class="fl">Ogólny wniosek roczny</div><div class="fta">'+(_esc(wn).replace(/\n/g,'<br>')||'&nbsp;')+'</div>';
   printDoc('Ocena roczna standardów',h+'<div class="sig-row"><div class="sig-box">Data i podpis dyrektora</div></div>');
+}
+
+// ── rejestry jako tabele + teczka do kontroli ──
+function _stdRegCols(kind){
+  var U=function(id){return userSig(_stdU(id))||'';},D=_fmtDatePL,ch=function(id){var c=(S.children||[]).concat(S.childrenArchive||[]).find(function(x){return x.id===id;});return c?c.name:'';};
+  var C={
+   owe_m:[['Miesiąc',function(r){return _stdMonthPL(r.data.month);}],['Grupa',function(r){return r.data.group;}],['Zrealizowano',function(r){var a=r.data.rows||[],t=a.filter(function(x){return x.s==='tak';}).length;return t+' z '+a.length+' tematów';}],['Wnioski / zmiany',function(r){return r.data.zmiany;}],['Wypełniła',function(r){return r.bySig;}]],
+   train:[['Pracownik',function(r){return U(r.data.emp);}],['Data',function(r){return D(r.data.date);}],['Temat',function(r){return r.data.temat;}],['Forma / prowadzący',function(r){return (r.data.forma||'')+' – '+(r.data.org||'');}],['Godz.',function(r){return r.data.h;}]],
+   par_grp:[['Data',function(r){return D(r.data.date);}],['Grupa',function(r){return r.data.group;}],['Powiadomiono',function(r){var n=r.data.notified;return n?D(n)+' ('+_stdDays(n,r.data.date)+' dni wcześniej)':'—';}],['Tematyka',function(r){return r.data.temat;}],['Obecnych',function(r){return r.data.obecni;}]],
+   par_ind:[['Data',function(r){return D(r.data.date);}],['Dziecko',function(r){return ch(r.data.child);}],['Rodzaj',function(r){return r.data.rodzaj+(r.data.notified?' (powiad. '+D(r.data.notified)+')':'');}],['Tematy',function(r){return r.data.tematy;}],['Opiekun',function(r){return r.bySig;}]],
+   team:[['Data',function(r){return D(r.data.date);}],['Temat',function(r){return r.data.temat;}],['Uczestnicy',function(r){return (r.data.ucz||[]).map(U).join(', ');}],['Ustalenia',function(r){return r.data.ustalenia;}]],
+   obs_z:[['Data',function(r){return D(r.data.date);}],['Opiekunka',function(r){return U(r.data.emp);}],['Obszar',function(r){return r.data.obszar;}],['Informacja zwrotna',function(r){return D(r.data.fbdate);}],['Potwierdzenie',function(r){return r.ack?D(r.ack.date):'—';}]],
+   newemp:[['Pracownik',function(r){return r.data.name;}],['Zatrudniony',function(r){return D(r.data.date);}],['Mentor',function(r){return U(r.data.mentor);}],['Koniec adaptacji',function(r){return D(r.data.endDate);}],['Ocena',function(r){return r.data.ocena;}]],
+   survey:[['Rok',function(r){return r.data.year;}],['Rozesłane / zwrócone',function(r){return (r.data.sent||0)+' / '+(r.data.back||0);}],['Wnioski',function(r){return r.data.wnioski;}],['Działania',function(r){return r.data.dzialania;}]],
+   complaint:[['Zgłoszenie',function(r){return D(r.data.date)+' · '+(r.data.forma||'');}],['Rodzaj / opis',function(r){return (r.data.rodzaj||'')+': '+(r.data.opis||'');}],['Rozpatrzenie',function(r){return r.data.rozp;}],['Odpowiedź',function(r){return r.data.odp?D(r.data.odp):'—';}],['W terminie?',function(r){return r.data.odp?(r.data.odp<=_stdComplaintDue(r)?'tak':'nie'):'termin '+D(_stdComplaintDue(r));}]],
+   owe_y:[['Rok',function(r){return r.data.year;}],['Data analizy',function(r){return D(r.data.date);}],['Konsultacja z rodzicami',function(r){return D(r.data.konsData)+' – '+(r.data.konsForma||'');}],['Zmiany w Planie',function(r){return r.data.zmiany;}]],
+   sa:[['Pracownik',function(r){return U(r.emp);}],['Rodzaj',function(r){return STD_K[r.kind].t.replace('Samoocena – ','');}],['Data',function(r){return D(r.data.date);}],['Wnioski',function(r){return r.data.wnioski;}]]
+  };return C[kind]||[];
+}
+function _stdRegHtml(kind,list,yrLab){
+  var K=STD_K[kind]||{t:'Samooceny personelu',s:'Samooceny personelu',std:'4.3, 4.5, 5.2'},cols=_stdRegCols(kind);
+  var h='<h1>Rejestr: '+_esc(K.s)+'</h1><h2>Standard '+K.std+' · rok szkolny '+_esc(yrLab)+' · wydruk '+_fmtDatePL(today())+'</h2>';
+  if(kind==='train'){var yr=yrLab;h+='<p style="margin:4px 0 8px"><b>Suma godzin:</b> '+_stdEmps().map(function(e){return _esc(userSig(e))+' – '+_stdHours(e.id,yr)+' h';}).join(' · ')+' (wymagane min. 10 h)</p>';}
+  if(!list.length)return h+'<p><i>Brak wpisów w tym okresie.</i></p>';
+  h+='<table><thead><tr><th style="width:24px">Lp.</th>'+cols.map(function(c){return '<th>'+c[0]+'</th>';}).join('')+'</tr></thead><tbody>';
+  list.slice().reverse().forEach(function(r,i){h+='<tr><td>'+(i+1)+'</td>'+cols.map(function(c){var v;try{v=c[1](r);}catch(e){v='';}return '<td style="font-size:9pt">'+_esc(v==null?'':v).replace(/\n/g,'<br>')+'</td>';}).join('')+'</tr>';});
+  return h+'</tbody></table>';
+}
+function _stdPrintFolder(yr){
+  var PB='<div style="page-break-before:always"></div>',parts=[],toc=[];
+  function sec(title,html){toc.push(title);parts.push(PB+html);}
+  // karta
+  var a='<h1>Karta sprawdzająca – 80 wymagań</h1><h2>Stan na '+_fmtDatePL(today())+'</h2><table><thead><tr><th>Nr</th><th>Wymaganie</th><th>Status</th><th>Uwagi / dowód</th></tr></thead><tbody>';
+  STD_AUDIT.forEach(function(x){var c=_stdAuditSt(x[0]),S2=STD_ST[c.st],ev=_stdEvidence(x[0]);a+='<tr><td><b>'+x[0]+'</b></td><td style="font-size:8.5pt">'+_esc(x[1])+'</td><td style="background:'+S2[2]+';font-size:8.5pt"><b>'+S2[1]+'</b></td><td style="font-size:8pt">'+_esc(c.note||'')+(ev?'<br><i>Aplikacja: '+_esc(ev)+'</i>':'')+'</td></tr>';});
+  sec('Karta sprawdzająca – 80 wymagań',a+'</tbody></table>');
+  // IV.1
+  var rank={no:0,part:1,chk:2,ok:3},b='<h1>Roczna weryfikacja wdrożenia 18 standardów (IV.1)</h1><h2>Rok szkolny '+_esc(yr)+'</h2><table><thead><tr><th>Nr</th><th>Standard</th><th>Ocena</th><th>Do uzupełnienia</th></tr></thead><tbody>';
+  for(var n=1;n<=18;n++){var it=STD_AUDIT.filter(function(x){return x[0].split('.')[0]===String(n);}),w='ok',td=[];it.forEach(function(x){var c=_stdAuditSt(x[0]);if(rank[c.st]<rank[w])w=c.st;if(c.st!=='ok')td.push(x[0]);});
+    b+='<tr><td>'+n+'</td><td>'+_esc(STD_NAMES[n])+'</td><td style="background:'+STD_ST[w][2]+'">'+STD_ST[w][1]+'</td><td>'+(td.join(', ')||'—')+'</td></tr>';}
+  var wn=((S.stdAudit||{})['_wn_'+yr]||{}).note||'';
+  sec('Roczna weryfikacja 18 standardów (IV.1)',b+'</tbody></table><div class="fl">Ogólny wniosek roczny</div><div class="fta">'+(_esc(wn)||'&nbsp;')+'</div><div class="sig-row"><div class="sig-box">Data i podpis dyrektora</div></div>');
+  // podpisy
+  var us=_stdEmps(),c2='<h1>Lista potwierdzeń zapoznania z dokumentami</h1><h2>Standardy 12.5, 13.1, 13.2</h2><table><thead><tr><th>Dokument</th>'+us.map(function(u){return '<th>'+_esc(userSig(u))+'</th>';}).join('')+'</tr></thead><tbody>';
+  STD_ACK.forEach(function(d){c2+='<tr><td>'+_esc(d.t)+'</td>'+us.map(function(u){var x=_stdAckOk(u.id,d.k);return '<td style="text-align:center">'+(x?_fmtDatePL(x.date):'—')+'</td>';}).join('')+'</tr>';});
+  c2+='</tbody></table><p style="margin-top:10px">Podpisy pracowników:</p><table><tbody>'+us.map(function(u){return '<tr><td style="width:45%">'+_esc(userSig(u))+'</td><td style="height:28px"></td></tr>';}).join('')+'</tbody></table>';
+  sec('Lista potwierdzeń zapoznania z dokumentami',c2);
+  // samooceny – zestawienie
+  var sa=_stdAll().filter(function(r){return r.kind.indexOf('sa_')===0&&_stdRecYear(r)===yr;}).sort(function(x,y){return String(y.data.date).localeCompare(String(x.data.date));});
+  sec('Samooceny personelu – zestawienie',_stdRegHtml('sa',sa,yr));
+  // rejestry
+  ['owe_m','owe_y','team','obs_z','train','newemp','par_grp','par_ind','survey','complaint'].forEach(function(k){
+    var l=_stdList(k,function(r){return _stdRecYear(r)===yr||(k==='newemp');});sec('Rejestr: '+STD_K[k].s,_stdRegHtml(k,l,yr));});
+  // załączniki – pełna treść
+  var all=_stdAll().filter(function(r){return _stdRecYear(r)===yr&&r.kind!=='train';}).sort(function(x,y){return (x.kind+String(x.data.date||x.data.month)).localeCompare(y.kind+String(y.data.date||y.data.month));});
+  if(all.length){toc.push('Załączniki – pełna treść dokumentów ('+all.length+')');all.forEach(function(r){parts.push(PB+_stdBodyHtml(r));});}
+  var head='<h1 style="font-size:20pt;margin-top:40px">Teczka standardów opieki</h1><h2 style="font-size:13pt">Zespół Żłobków Tęczowy Domek Anna Dwojak<br>ul. B. Malinowskiego 2 i ul. J. Dąbrowskiego 38, Pruszcz Gdański</h2>'+
+    '<p style="margin:16px 0">Rok szkolny: <b>'+_esc(yr)+'</b> · wydruk: '+_fmtDatePL(today())+'<br>Podstawa: rozporządzenie MRPiPS z 13 grudnia 2024 r. w sprawie standardów opieki sprawowanej nad dziećmi w wieku do lat 3.</p>'+
+    '<h3 style="margin-top:18px">Spis zawartości</h3><ol style="margin:8px 0 0 20px;line-height:1.7">'+toc.map(function(t){return '<li>'+_esc(t)+'</li>';}).join('')+'</ol>'+
+    '<p style="margin-top:16px;font-size:9.5pt">Dokumenty źródłowe w wersji papierowej: Księga Standardów Opieki, Roczny Plan Pracy (Plan OWE) z Planem Dnia, Ramowy program adaptacji, Kodeks Etyczny Personelu, Polityka Ochrony Dzieci, Procedura Profilaktyki Zdrowia, Polityka RODO, Statut, Regulamin, Zarządzenie dyrektora.</p>';
+  printDoc('Teczka standardów '+yr,head+parts.join(''));
 }
 
 // ── STAFF ─────────────────────────────────────────────────────────────────────
@@ -4324,6 +4436,8 @@ function renderHomeTiles(main){
   var zal=myBacklog();
   t(zal.length?'#FFD9D0':'var(--c-odb)','⏰',isAdmin()?'Zaległości zespołu':'Moje zaległości',zal.length?('kliknij, żeby zobaczyć listę'):'brak zaległości – super! 🌈',zal.length?String(zal.length):'',zal.length>0,
     function(){window._zalOpen=!window._zalOpen;render();});
+  // standardy
+  try{var _sb=_stdBacklog(),_sn=_sb.length;t('#E4ECFF','📘','Standardy',_sn?(_sn+' '+(_sn===1?'sprawa czeka':(_sn%10>=2&&_sn%10<=4&&(_sn%100<12||_sn%100>14))?'sprawy czekają':'spraw czeka')):'wszystko na bieżąco ✓',_sn?String(_sn):'',_sb.some(function(x){return x.red;}),function(){currentTab='standardy';stdView='home';stdForm=null;render();window.scrollTo(0,0);});}catch(e){}
   // urodziny dziś
   var mm=new Date().getMonth()+1,dd=new Date().getDate();
   var bd=visibleChildren().filter(function(c){if(!c.dob)return false;var p=c.dob.split('-');return +p[1]===mm&&+p[2]===dd;});

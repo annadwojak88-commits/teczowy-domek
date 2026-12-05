@@ -1003,11 +1003,115 @@ function select(label,val,options,onChange){
 }
 function btn(label,cls,onClick){const b=el('button',{class:'btn '+cls},label);b.onclick=onClick;return b;}
 
+// ── SZKICE FORMULARZY: wpisany tekst nie znika po wyjściu z aplikacji ──
+var DRAFT_KEY='td_form_drafts', NAV_KEY='td_nav_state', _drafts=null, _draftClearAt=0, _draftClearView=null, _draftRestoring=false;
+function _dLoad(){
+  if(_drafts)return _drafts;
+  try{_drafts=JSON.parse(localStorage.getItem(DRAFT_KEY)||'{}')||{};}catch(e){_drafts={};}
+  var now=Date.now();Object.keys(_drafts).forEach(function(k){if(!_drafts[k]||now-(_drafts[k].ts||0)>48*3600e3)delete _drafts[k];});
+  return _drafts;
+}
+function _dSave(){try{localStorage.setItem(DRAFT_KEY,JSON.stringify(_drafts||{}));}catch(e){}_navSave();}
+function _viewKey(){
+  var uid=S&&S.currentUser?S.currentUser.id:'-';
+  var k=[uid,currentTab,childViewId||'',childViewId?childTab:'',currentTab==='staff'?staffTab:'',currentTab==='admin'?adminTab:''];
+  if(currentTab==='daily')k.push(dailyDate,dailyGroup);
+  if(accFormActive)k.push('acc');
+  if(typeof _urg!=='undefined'&&_urg)k.push('urg',_urg.childId||'');
+  if(typeof _infoForm!=='undefined'&&_infoForm)k.push('info');
+  return k.join('|');
+}
+function _fieldOK(f){
+  if(!f||!f.tagName||!f.closest)return false;
+  if(f.closest('.no-draft,.modal-bg,#del-modal,.topbar,.bottom-nav'))return false;
+  var t=(f.type||'').toLowerCase();
+  if(t==='password'||t==='file'||t==='button'||t==='submit'||t==='hidden')return false;
+  if(f.classList.contains('pin-input'))return false;
+  return f.tagName==='TEXTAREA'||f.tagName==='SELECT'||f.tagName==='INPUT';
+}
+function _fieldList(){return Array.prototype.slice.call(document.querySelectorAll('#app .main input, #app .main textarea, #app .main select')).filter(_fieldOK);}
+function _fieldKeys(list){
+  var seen={};
+  return list.map(function(f){
+    var lab='',prev=f.previousElementSibling,p=f.parentNode;
+    if(prev&&prev.textContent&&prev.textContent.length<80)lab=prev.textContent;
+    else if(p&&p.tagName==='LABEL')lab=(p.textContent||'').slice(0,60);
+    var base=f.tagName+':'+(f.type||'')+':'+(f.getAttribute('placeholder')||'')+':'+lab.trim();
+    seen[base]=(seen[base]||0)+1;
+    return base+'#'+seen[base];
+  });
+}
+function _isTextField(f){return f.tagName==='TEXTAREA'||/^(text|number|tel|email|url|search|)$/.test((f.type||'').toLowerCase());}
+function _fVal(f){return (f.type==='checkbox'||f.type==='radio')?(f.checked?'1':'0'):f.value;}
+function _captureField(f){
+  if(_draftRestoring||!S||!S.currentUser||obsFormActive||!_fieldOK(f))return;
+  var list=_fieldList(),i=list.indexOf(f);if(i<0)return;
+  var key=_fieldKeys(list)[i],vk=_viewKey(),d=_dLoad();
+  if(!d[vk])d[vk]={ts:Date.now(),f:{}};
+  d[vk].ts=Date.now();d[vk].f[key]=_fVal(f);
+  clearTimeout(_captureField._t);_captureField._t=setTimeout(_dSave,250);
+}
+document.addEventListener('input',function(e){_captureField(e.target);},true);
+document.addEventListener('change',function(e){_captureField(e.target);},true);
+document.addEventListener('click',function(e){
+  var b=e.target&&e.target.closest?e.target.closest('button'):null;if(!b||!S||!S.currentUser)return;
+  if(/Zapisz|Dodaj|💾|Anuluj|Wyślij|Zatwierdź|Odrzuć/i.test(b.textContent||'')){_draftClearAt=Date.now();_draftClearView=_viewKey();}
+},true);
+// po zapisaniu / anulowaniu szkic danego formularza znika
+function _draftBeforeRender(){
+  if(_draftClearView&&Date.now()-_draftClearAt<2500){var d=_dLoad();delete d[_draftClearView];_draftClearView=null;try{localStorage.setItem(DRAFT_KEY,JSON.stringify(d));}catch(e){}return true;}
+  _draftClearView=null;return false;
+}
+function _restoreDrafts(){
+  if(!S||!S.currentUser||obsFormActive)return;
+  var vk=_viewKey(),d=_dLoad()[vk];if(!d||!d.f)return;
+  setTimeout(function(){
+    if(_viewKey()!==vk)return;
+    var list=_fieldList(),keys=_fieldKeys(list),n=0,cards=[];
+    _draftRestoring=true;
+    try{
+      // 1) puste pola tekstowe – wpisany, niezapisany tekst
+      list.forEach(function(f,i){
+        var v=d.f[keys[i]];if(v===undefined||v===''||!_isTextField(f)||f.value!=='')return;
+        f.value=v;f.dispatchEvent(new Event('input',{bubbles:true}));f.dispatchEvent(new Event('change',{bubbles:true}));
+        n++;var c=f.closest('.card');if(c&&cards.indexOf(c)===-1)cards.push(c);
+      });
+      // 2) daty, godziny, listy i pola wyboru – tylko w tym samym formularzu, w którym coś przywrócono
+      if(cards.length)list.forEach(function(f,i){
+        if(_isTextField(f)||!f.isConnected)return;var v=d.f[keys[i]];if(v===undefined||_fVal(f)===v)return;
+        var c=f.closest('.card');if(!c||cards.indexOf(c)===-1)return;
+        if(f.type==='checkbox'||f.type==='radio'){f.checked=(v==='1');f.dispatchEvent(new Event('change',{bubbles:true}));}
+        else{f.value=v;f.dispatchEvent(new Event('input',{bubbles:true}));f.dispatchEvent(new Event('change',{bubbles:true}));}
+      });
+    }finally{_draftRestoring=false;}
+    if(n&&Date.now()-(_restoreDrafts._last||0)>8000){_restoreDrafts._last=Date.now();showToast('💾 Przywrócono niezapisany tekst');}
+  },0);
+}
+// zapamiętaj, gdzie była opiekunka – po ponownym otwarciu aplikacji wraca w to samo miejsce
+function _navSave(){
+  try{if(!S||!S.currentUser)return;
+    localStorage.setItem(NAV_KEY,JSON.stringify({ts:Date.now(),uid:S.currentUser.id,currentTab:currentTab,childViewId:childViewId,childTab:childTab,staffTab:staffTab,adminTab:adminTab,
+      dailyDate:dailyDate,dailyGroup:dailyGroup,accFormActive:accFormActive,accFormData:accFormActive?accFormData:null,
+      urg:(typeof _urg!=='undefined')?_urg:null,info:(typeof _infoForm!=='undefined')?_infoForm:null}));
+  }catch(e){}
+}
+function _navRestore(){
+  try{var n=JSON.parse(localStorage.getItem(NAV_KEY)||'null');
+    if(!n||!S||!S.currentUser||n.uid!==S.currentUser.id||Date.now()-n.ts>3*3600e3)return;
+    currentTab=n.currentTab||'home';childViewId=n.childViewId||null;childTab=n.childTab||'karta';staffTab=n.staffTab||staffTab;adminTab=n.adminTab||adminTab;
+    if(n.dailyDate)dailyDate=n.dailyDate;if(n.dailyGroup)dailyGroup=n.dailyGroup;
+    if(n.accFormActive&&n.accFormData){accFormActive=true;accFormData=n.accFormData;}
+    if(n.urg)_urg=n.urg;if(n.info)_infoForm=n.info;
+  }catch(e){}
+}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'){_dSave();}});
+
 // ── RENDER ─────────────────────────────────────────────────────────────────────
 let currentTab='home', childViewId=null, childTab='karta', staffTab='eval', adminTab='menu';
 
 function render(){
   const app=document.getElementById('app');
+  _draftBeforeRender();
   app.innerHTML='';
   if(!S.currentUser){renderLogin(app);return;}
   app.appendChild(renderTopbar());
@@ -1022,6 +1126,7 @@ function render(){
   app.appendChild(main);
   if(!childViewId){app.appendChild(renderBottomNav());renderMorePanel(app);}
   renderBellPanel(app);
+  _navSave();_restoreDrafts();
 }
 
 function renderLogin(app){
@@ -4725,6 +4830,7 @@ function boot(){
   var local=null;
   try{local=load();if(local){S=local;ensureStateFields();}}catch(e){console.warn('local load:',e);}
   S.currentUser=_session?_session.user:null;
+  _navRestore();
   _base=_loadBase();
   _hadLocal=!!local&&!!_base;
   _hadLocalCopy=!!local;   // lokalne niewysłane zmiany scalamy tylko, gdy znamy wersję bazową

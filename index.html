@@ -398,6 +398,13 @@ body.has-nav button.req-all,body.has-nav .btn-row:has(.req-all){bottom:86px}
 .rb-pop .rb-c{opacity:0;animation:rbFade .3s .55s forwards}
 @keyframes rbDraw{to{stroke-dashoffset:0}}@keyframes rbFade{to{opacity:1}}
 @keyframes rbIn{from{opacity:0;transform:translate(-50%,-40%) scale(.7)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.zal-card{border:2px solid #FFC2B4;background:linear-gradient(135deg,#FFF4F0,#FFFFFF)}
+.zal-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.zal-h b{font-size:16px}
+.zal-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font-family:inherit;color:var(--txt);background:#fff;border:1px solid var(--br);border-radius:14px;padding:10px 12px;margin-bottom:7px;cursor:pointer}
+.zal-row.red{border-left:5px solid #E0566F}
+.zal-ic{font-size:20px;width:36px;height:36px;border-radius:12px;background:var(--bg);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.zal-tx{flex:1;min-width:0}.zal-tx b{display:block;font-size:14px}.zal-tx small{display:block;color:var(--lt);font-size:12.5px}
+.zal-go{font-size:20px;font-weight:900;color:var(--lt)}
 </style>
 </head>
 <body>
@@ -3546,6 +3553,49 @@ function startUrgent(childId){
   _urg={childId:childId||null,symptoms:[],temp:'',tempTime:_nowHM(),since:'',called:'',answered:'',outcome:'',pickupTime:'',notes:'',callTime:_nowHM(),date:today()};
   childViewId=null;currentTab='pilny';render();window.scrollTo(0,0);
 }
+// ── ZALEGŁOŚCI W DOKUMENTACH ──
+function myBacklog(){
+  var u=S.currentUser;if(!u)return [];
+  var out=[];
+  var groups=isAdmin()?(S.groups||['Grupa 1','Grupa 2']):[u.group];
+  var DN=['nd','pn','wt','śr','cz','pt','sb'];
+  // 1. dzienniki z ostatnich 14 dni roboczych (bez dzisiaj)
+  for(var i=1;i<=20;i++){
+    var d=new Date();d.setDate(d.getDate()-i);
+    if(!_isWorkday(d))continue;
+    var ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    groups.forEach(function(gr){var st=_dailyStatus(gr,ds);if(!(st.exists&&st.done>0))out.push({ic:'📓',t:'Dziennik dnia '+_fmtDatePL(ds)+' ('+DN[d.getDay()]+')'+(isAdmin()?' — '+gr:''),s:st.exists?'brak odhaczonych zajęć':'niewypełniony',go:(function(x,g2){return function(){currentTab='daily';dailyDate=x;if(isAdmin())dailyGroup=g2;window._zalOpen=false;render();window.scrollTo(0,0);};})(ds,gr),red:true});});
+  }
+  // 2. niedokończone obserwacje (szkice)
+  myObsDrafts().forEach(function(dr){out.push({ic:'📝',t:'Niedokończona obserwacja: '+dr.child.name,s:'szkic z '+_bkFmt(dr.ts),go:function(){childViewId=dr.child.id;childTab='obs';var x=getObsDraft(dr.child.id);if(x){obsFormData=x.data;obsEditId=null;obsFormActive=true;}window._zalOpen=false;render();window.scrollTo(0,0);},red:true});});
+  // 3. obserwacje do zrobienia
+  var kids=isAdmin()?S.children:_childrenOfGroup(u.group);
+  _obsPending(kids).forEach(function(c){out.push({ic:'👁️',t:'Obserwacja: '+c.name,s:'brak obserwacji w tym terminie',go:function(){childViewId=c.id;childTab='obs';window._zalOpen=false;render();window.scrollTo(0,0);}});});
+  // 4. samoocena i diagnoza
+  var emps=isAdmin()?(S.users||[]).filter(function(x){return x.role==='opiekun';}):[(S.users||[]).find(function(x){return x.id===u.id;})||u];
+  emps.forEach(function(emp){
+    [['selfEval','✍️','Samoocena','eval'],['diagnosis','🔍','Diagnoza obszarów','diagnosis']].forEach(function(f){
+      var st=_formDue(f[0],emp);if(!st||st.done)return;
+      var when=st.days<0?'termin minął '+Math.abs(st.days)+' dni temu ('+_fmtDatePL(st.date)+')':st.days===0?'termin dziś!':'termin '+_fmtDatePL(st.date)+' (za '+st.days+' dni)';
+      out.push({ic:f[1],t:f[2]+(isAdmin()?' — '+userSig(emp):''),s:when,red:st.days<=0,go:function(){currentTab='staff';staffTab=f[3];staffEmpId=isAdmin()?emp.id:null;staffFormOpen=!isAdmin();window._zalOpen=false;render();window.scrollTo(0,0);}});
+    });
+  });
+  return out;
+}
+function renderBacklogCard(main,list){
+  var c=el('div',{class:'card zal-card'});
+  var h=el('div',{class:'zal-h'});
+  h.innerHTML='<b>⏰ '+(isAdmin()?'Zaległości zespołu':'Moje zaległości')+' ('+list.length+')</b>';
+  h.appendChild(btn('✕','btn-o btn-sm',function(){window._zalOpen=false;render();}));
+  c.appendChild(h);
+  if(!list.length){c.appendChild(el('div',{class:'empty',style:'padding:12px'},'<div class="empty-icon">🌈</div><div>Wszystko na bieżąco – brawo!</div>'));main.appendChild(c);return;}
+  list.forEach(function(it){
+    var r=el('button',{class:'zal-row'+(it.red?' red':'')});
+    r.innerHTML='<span class="zal-ic">'+it.ic+'</span><span class="zal-tx"><b>'+_esc(it.t)+'</b><small>'+_esc(it.s)+'</small></span><span class="zal-go">›</span>';
+    r.onclick=it.go;c.appendChild(r);
+  });
+  main.appendChild(c);
+}
 function renderHomeTiles(main){
   var u=S.currentUser,g=el('div',{class:'htiles'});
   function t(bg,ic,title,sub,cnt,cntRed,fn,wide){
@@ -3553,23 +3603,24 @@ function renderHomeTiles(main){
     b.innerHTML=(cnt?'<span class="hcnt'+(cntRed?' red':'')+'">'+cnt+'</span>':'')+'<span class="hic">'+ic+'</span><span class="htx"><b>'+title+'</b><small>'+sub+'</small></span>';
     b.onclick=fn;g.appendChild(b);
   }
+  // górny wiersz: pilne sprawy
+  t('var(--c-wyp)','📞','Pilny telefon','do rodzica','',false,function(){startUrgent(null);});
+  t('var(--c-zdr)','🤒','Objawy chorobowe','zgłoszenie','',false,function(){childViewId=null;currentTab='objawy';render();window.scrollTo(0,0);});
   // dziennik dnia
   var groups=isAdmin()?(S.groups||['Grupa 1','Grupa 2']):[u.group],workday=_isWorkday(new Date());
   var notDone=workday?groups.filter(function(gr){var st=_dailyStatus(gr,today());return !(st.exists&&st.done>0);}):[];
   t('var(--c-dzn)','📓','Dziennik dnia',!workday?'dziś wolne 🌈':notDone.length?'jeszcze nie wypełniony':'wypełniony ✓',notDone.length?'!':'',true,
     function(){currentTab='daily';dailyDate=today();if(isAdmin()&&notDone.length)dailyGroup=notDone[0];render();window.scrollTo(0,0);});
-  t('var(--c-wyp)','📞','Pilny telefon','do rodzica','',false,function(){startUrgent(null);});
-  t('var(--c-zdr)','🤒','Objawy chorobowe','zgłoszenie','',false,function(){childViewId=null;currentTab='objawy';render();window.scrollTo(0,0);});
-  // moje dokumenty: szkice obserwacji + zaległe samoocena/diagnoza
-  var docN=myObsDrafts().length;
-  if(!isAdmin())['selfEval','diagnosis'].forEach(function(k){var st=_formDue(k,u);if(st&&!st.done)docN++;});
-  t('var(--c-dok)','📝',isAdmin()?'Dokumenty zespołu':'Moje dokumenty',isAdmin()?'samooceny, diagnozy, oceny':'samoocena, diagnoza, obserwacje',docN?String(docN):'',false,
-    function(){currentTab='staff';staffEmpId=null;staffFormOpen=false;render();window.scrollTo(0,0);});
+  // zaległości
+  var zal=myBacklog();
+  t(zal.length?'#FFD9D0':'var(--c-odb)','⏰',isAdmin()?'Zaległości zespołu':'Moje zaległości',zal.length?('kliknij, żeby zobaczyć listę'):'brak zaległości – super! 🌈',zal.length?String(zal.length):'',zal.length>0,
+    function(){window._zalOpen=!window._zalOpen;render();});
   // urodziny dziś
   var mm=new Date().getMonth()+1,dd=new Date().getDate();
   var bd=visibleChildren().filter(function(c){if(!c.dob)return false;var p=c.dob.split('-');return +p[1]===mm&&+p[2]===dd;});
   if(bd.length)t('var(--c-odb)','🎂','Dziś urodziny: '+_esc(bd.map(function(c){return c.name.split(' ')[0];}).join(', ')),'nie zapomnij o koronie 👑','',false,function(){currentTab='birthdays';render();},true);
   main.appendChild(g);
+  if(window._zalOpen)renderBacklogCard(main,zal);
   var lk=el('div',{class:'app-links'});
   lk.innerHTML='<a class="app-link" href="https://annadwojak88-commits.github.io/urlopy/" target="_blank" rel="noopener"><span class="al-ic">🏖️</span><span><b>Urlopy</b><small>Wnioski i grafik urlopów</small></span></a>'+
     '<a class="app-link" href="https://annadwojak88-commits.github.io/plany-zajec/" target="_blank" rel="noopener"><span class="al-ic">🎨</span><span><b>Plany zajęć</b><small>Plan na miesiąc</small></span></a>';

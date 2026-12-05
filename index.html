@@ -3242,6 +3242,50 @@ function _stdRenderSurvey(main){
     _stdOpenForm('survey',{year:yr,date:today(),back:String(list.length),mocne:'Najwyżej oceniane: '+top+'.',wnioski:'Ankieta online, '+list.length+' odpowiedzi. Najniżej oceniane: '+low+'.'+(com.length?' Uwagi rodziców: '+com.length+'.':'')});}));
 }
 
+// ── terminy wynikające ze standardów (zakładka Terminy) ──
+function _stdDeadlines(){
+  if(!S.currentUser)return [];
+  var me=S.currentUser,yr=_stdYear(),y0=+yr.slice(0,4),y1=y0+1,c=_stdCfg(),out=[],adm=isAdmin();
+  if(!adm&&!_stdIn(me.id))return [];
+  var emps=adm?_stdEmps():[_stdU(me.id)||me];
+  var go=function(v,k){return function(){currentTab='standardy';stdForm=null;stdViewRec=null;stdRet=null;stdView=v;if(k)stdListKind=k;render();window.scrollTo(0,0);};};
+  function add(label,type,date,closed,fn,info){out.push({label:label,typeLbl:'Standardy · '+type+(info?' · '+info:''),date:date,closed:!!closed,go:fn,std:true});}
+  var cnt=function(f){return emps.filter(f).length;};
+  // dokumenty
+  var nAck=cnt(function(e){return _stdAckCount(e.id)===STD_ACK.length;});
+  add(adm?'Potwierdzenie dokumentów przez personel':'Potwierdź dokumenty (Kodeks, procedury)','std 13.1–13.2',today(),nAck===emps.length,adm?go('sigs'):go('acks'),adm?nAck+'/'+emps.length+' osób':'');
+  // samooceny
+  ['sa_hig','sa_pos','sa_rel'].forEach(function(k){var n=cnt(function(e){return _stdHas(k,e.id,yr);});
+    add(STD_K[k].t,'std '+STD_K[k].std,c.saDue,n===emps.length,adm?go('home'):function(){currentTab='standardy';_stdOpenForm(k);},adm?n+'/'+emps.length+' opiekunek':'raz w roku');});
+  // weryfikacja Planu OWE
+  var groups=adm?(S.groups||[]):[me.group];
+  var d=new Date(),nm=new Date(d.getFullYear(),d.getMonth()+1,5),cm=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+  groups.forEach(function(g){
+    _stdOweMonths().forEach(function(m){if(_stdOweDone(g,m))return;var p=m.split('-');var due=new Date(+p[0],+p[1],5);
+      add('Weryfikacja Planu OWE – '+_stdMonthPL(m)+(adm?' ('+g+')':''),'std 11.1',due.getFullYear()+'-'+String(due.getMonth()+1).padStart(2,'0')+'-05',false,function(){currentTab='standardy';_stdOpenForm('owe_m',{group:g,month:m});});});
+    if(!/-0[78]$/.test(cm)&&cm>=c.oweFrom&&!_stdOweDone(g,cm))add('Weryfikacja Planu OWE – '+_stdMonthPL(cm)+(adm?' ('+g+')':''),'std 11.1',nm.getFullYear()+'-'+String(nm.getMonth()+1).padStart(2,'0')+'-05',false,function(){currentTab='standardy';_stdOpenForm('owe_m',{group:g,month:cm});},'co miesiąc');
+    var zeb=_stdList('par_grp',function(r){return r.data.group===g&&_stdRecYear(r)===yr;}).length;
+    add('Zebranie grupowe z rodzicami'+(adm?' ('+g+')':''),'std 16.2',y1+'-05-31',zeb>0,go('list','par_grp'),'min. 1 w roku, powiadom 14 dni wcześniej');
+  });
+  // szkolenia
+  var nTr=cnt(function(e){return _stdHours(e.id,yr)>=10;});
+  add(adm?'Szkolenia personelu – min. 10 h':'Szkolenia – min. 10 h w roku','std 12.4',y1+'-08-31',nTr===emps.length,go('list','train'),adm?nTr+'/'+emps.length+' osób':(_stdHours(me.id,yr)+' h z 10'));
+  // informacja zwrotna (opiekunka)
+  _stdList('obs_z',function(r){return r.data.emp===me.id&&!r.ack;}).forEach(function(r){var dd=new Date(r.data.date+'T00:00:00');dd.setDate(dd.getDate()+7);
+    add('Potwierdź informację zwrotną z obserwacji','std 12.3',dd.toISOString().slice(0,10),false,function(){currentTab='standardy';stdView='view';stdViewRec=r.id;render();});});
+  if(adm){
+    var bez=cnt(function(e){return _stdList('obs_z',function(r){return r.data.emp===e.id&&_stdRecYear(r)===yr;}).length>0;});
+    add('Obserwacje zajęć – każda opiekunka','std 12.3',y1+'-06-30',bez===emps.length,go('list','obs_z'),bez+'/'+emps.length+' opiekunek');
+    var lt=_stdList('team')[0],nd=lt?new Date(lt.data.date+'T00:00:00'):new Date();if(lt)nd.setMonth(nd.getMonth()+1);
+    add('Spotkanie zespołu','std 12.1',nd.toISOString().slice(0,10),false,function(){currentTab='standardy';_stdOpenForm('team');},'co miesiąc'+(lt?' · ostatnie '+_fmtDatePL(lt.data.date):''));
+    add('Ankieta satysfakcji rodziców','std 16.5',y1+'-05-31',_stdList('survey',function(r){return r.data.year===yr;}).length>0,go('survey'),'raz w roku');
+    add('Roczna analiza i konsultacja Planu OWE','std 11.2, 16.7',y0===2026?'2027-01-31':y0+'-09-30',_stdList('owe_y',function(r){return r.data.year===yr;}).length>0,function(){currentTab='standardy';_stdOpenForm('owe_y');},'konsultacja z rodzicami – 14 dni na uwagi');
+    add('Roczna ocena wdrożenia 18 standardów (IV.1)','Obszar IV',y1+'-08-31',!!((S.stdAudit||{})['_wn_'+yr]||{}).note,go('audit'),'karta 80 wymagań + wniosek roczny');
+    _stdList('complaint',function(r){return !r.data.odp;}).forEach(function(r){add('Odpowiedź na zgłoszenie rodzica z '+_fmtDatePL(r.data.date),'std 3.4',_stdComplaintDue(r),false,function(){currentTab='standardy';stdView='view';stdViewRec=r.id;render();},'14 dni roboczych');});
+  }
+  return out;
+}
+
 // ── STAFF ─────────────────────────────────────────────────────────────────────
 var staffEmpId=null, staffFormOpen=false;
 var STAFF_KINDS={eval:{ic:'📋',name:'Samoocena',plural:'Samooceny',nw:'Wypełnij nową samoocenę',tt:'Nowa samoocena'},diagnosis:{ic:'🔍',name:'Diagnoza',plural:'Diagnozy',nw:'Wypełnij nową diagnozę',tt:'Nowa diagnoza'},criteria:{ic:'⭐',name:'Ocena kryteriów',plural:'Oceny kryteriów',nw:'Nowa ocena kryteriów',tt:'Nowa ocena kryteriów'}};
@@ -5665,6 +5709,8 @@ function renderTerminy(main){
   var TYPES=[{key:'obs',label:'Obserwacje dzieci'},{key:'selfEval',label:'Samoocena pracownika'},{key:'criteria',label:'Ocena kryteriów'},{key:'diagnosis',label:'Diagnoza obszarów'}];
   var allDl=[];
   TYPES.forEach(function(t){dlList(t.key).forEach(function(dl){allDl.push(Object.assign({},dl,{typeLbl:t.label}));});});
+  try{_stdDeadlines().forEach(function(dl){allDl.push(dl);});}catch(e){console.warn('std terminy',e);}
+  main.appendChild(el('div',{class:'muted',style:'margin:-6px 0 12px'},'Terminy formularzy oraz wszystkie terminy wymagane przez standardy opieki (oznaczone „Standardy”). Kliknij termin, żeby przejść do formularza.'));
   if(!allDl.length){
     main.appendChild(el('div',{class:'card'},'Brak zaplanowanych terminów.'));
     if(isAdmin())renderAdminTerminy(main);return;
@@ -5686,6 +5732,7 @@ function renderTerminy(main){
       var row=el('div',{style:'display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--br)'});
       row.innerHTML='<div><div style="font-weight:700;font-size:13px">'+dl.label+'</div><div style="font-size:11px;color:var(--lt)">'+dl.typeLbl+'</div></div>'+
         '<div style="text-align:right"><div style="font-weight:800;font-size:12px;color:'+color+'">'+txt+'</div><div style="font-size:11px;color:var(--lt)">'+_fmtDatePL(dl.date)+(dl.yearly?' · 🔁':'')+'</div></div>';
+      if(dl.go){row.style.cursor='pointer';row.onclick=dl.go;}
       card.appendChild(row);
     });
     main.appendChild(card);

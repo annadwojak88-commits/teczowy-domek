@@ -2617,7 +2617,8 @@ function _stdRenderDir(main){
   var tb=el('tbody',{});
   emps.forEach(function(e){var tr=el('tr',{});
     tr.appendChild(el('td',{class:'std-nm'},_esc(userSig(e))+'<small>'+_esc(e.group||'')+'</small>'));
-    ['sa_hig','sa_pos','sa_rel'].forEach(function(k){var d=_stdHas(k,e.id,yr);var td=el('td',{class:d?'y':'n'},d?'✓':'–');if(d){td.onclick=function(){stdView='view';stdViewRec=d.id;render();window.scrollTo(0,0);};}tr.appendChild(td);});
+    ['sa_hig','sa_pos','sa_rel'].forEach(function(k){var d=_stdHas(k,e.id,yr);var td=el('td',{class:d?'y':'n'},d?'✓':'–');
+      td.onclick=d?function(){stdView='view';stdViewRec=d.id;render();window.scrollTo(0,0);}:function(){stdListKind=k;_stdGo('list');};tr.appendChild(td);});
     var n=_stdAckCount(e.id);var ta=el('td',{class:n===STD_ACK.length?'y':'n'},n+'/'+STD_ACK.length);ta.onclick=function(){_stdGo('sigs');};tr.appendChild(ta);
     var h=_stdHours(e.id,yr);var th=el('td',{class:h>=10?'y':'n'},String(h));th.onclick=function(){stdListKind='train';_stdGo('list');};tr.appendChild(th);
     var o=_stdList('obs_z',function(r){return r.data.emp===e.id&&_stdRecYear(r)===yr;}).length;var to=el('td',{class:o?'y':'n'},String(o));to.onclick=function(){stdListKind='obs_z';_stdGo('list');};tr.appendChild(to);
@@ -2670,6 +2671,7 @@ function _stdRenderDir(main){
 function _stdRenderRegs(main){
   var emp=['adapt','owe_m','par_grp','par_ind','ipp','train'];
   if(isAdmin()){
+    _stdBtnGrid(main,['sa_hig','sa_pos','sa_rel'],'📋 Samooceny personelu (raz w roku)');
     _stdBtnGrid(main,['team','obs_z','train','newemp'],'👩 Zespół');
     _stdBtnGrid(main,['owe_m','owe_y'],'🗓️ Plan OWE');
     _stdBtnGrid(main,['adapt','ipp'],'👶 Dzieci');
@@ -2711,9 +2713,12 @@ function _stdRenderList(main,kind){
   var K=STD_K[kind];
   var back=el('button',{class:'back-btn'},'← Rejestry');back.onclick=function(){_stdGo('regs');};main.appendChild(back);
   main.appendChild(el('div',{class:'section-title'},K.ic+' '+K.s));
-  var info={owe_m:'Na koniec każdego miesiąca opiekunka grupy zaznacza, co z Planu OWE zrealizowano, i zapisuje krótkie wnioski.',train:'Każdy pracownik: min. 10 godzin zegarowych szkoleń w roku. Wpisuj każde szkolenie, także wewnętrzne.',par_grp:'Min. 1 zebranie grupowe w roku. Rodziców trzeba powiadomić min. 14 dni wcześniej.',par_ind:'Rozmowy o rozwoju dziecka. Planowane – z co najmniej dwutygodniowym wyprzedzeniem.',team:'Spotkania wewnętrzne personelu – nie rzadziej niż raz w miesiącu, z krótką notatką.',obs_z:'Nadzór nad realizacją Planu OWE: obserwacja zajęć i informacja zwrotna dla opiekunki.',newemp:'Plan wdrożenia, przekazane dokumenty i ocena końcowa po okresie adaptacyjnym.',survey:'Badanie satysfakcji rodziców min. raz w roku i działania podjęte na podstawie wyników.',complaint:'Termin odpowiedzi: 14 dni roboczych od zgłoszenia (Regulamin § 16). Te dokumenty widzi tylko dyrektor.',adapt:'Karta adaptacji wg arkusza z poradnika do standardów: preadaptacja, przebieg dzień po dniu, rozmowy z rodzicem i podsumowanie.',ipp:'Dla dziecka o specjalnych potrzebach: program pobytu tworzony i konsultowany z rodzicami.',owe_y:'Coroczna analiza Planu OWE i jego konsultacja z rodzicami.'}[kind];
+  var info={owe_m:'Na koniec każdego miesiąca opiekunka grupy zaznacza, co z Planu OWE zrealizowano, i zapisuje krótkie wnioski.',train:'Każdy pracownik: min. 10 godzin zegarowych szkoleń w roku. Wpisuj każde szkolenie, także wewnętrzne.',par_grp:'Min. 1 zebranie grupowe w roku. Rodziców trzeba powiadomić min. 14 dni wcześniej.',par_ind:'Rozmowy o rozwoju dziecka. Planowane – z co najmniej dwutygodniowym wyprzedzeniem.',team:'Spotkania wewnętrzne personelu – nie rzadziej niż raz w miesiącu, z krótką notatką.',obs_z:'Nadzór nad realizacją Planu OWE: obserwacja zajęć i informacja zwrotna dla opiekunki.',newemp:'Plan wdrożenia, przekazane dokumenty i ocena końcowa po okresie adaptacyjnym.',survey:'Badanie satysfakcji rodziców min. raz w roku i działania podjęte na podstawie wyników.',complaint:'Termin odpowiedzi: 14 dni roboczych od zgłoszenia (Regulamin § 16). Te dokumenty widzi tylko dyrektor.',adapt:'Karta adaptacji wg arkusza z poradnika do standardów: preadaptacja, przebieg dzień po dniu, rozmowy z rodzicem i podsumowanie.',ipp:'Dla dziecka o specjalnych potrzebach: program pobytu tworzony i konsultowany z rodzicami.',owe_y:'Coroczna analiza Planu OWE i jego konsultacja z rodzicami.',sa_hig:'Każda opiekunka wypełnia raz w roku w swoich zadaniach. Dyrektor może tu przejrzeć wszystkie arkusze albo wpisać arkusz wypełniony na papierze.',sa_pos:'Każda opiekunka wypełnia raz w roku w swoich zadaniach. Dyrektor może tu przejrzeć wszystkie arkusze albo wpisać arkusz wypełniony na papierze.',sa_rel:'Każda opiekunka wypełnia raz w roku w swoich zadaniach. Dyrektor może tu przejrzeć wszystkie arkusze albo wpisać arkusz wypełniony na papierze.'}[kind];
   if(info)main.appendChild(el('div',{class:'muted',style:'margin:-6px 0 12px'},info+' <span class="badge">std '+K.std+'</span>'));
-  if(K.who!=='dir'||isAdmin())main.appendChild(btn('➕ '+(kind==='train'?'Dodaj szkolenie':'Nowy wpis'),'btn-p full',function(){_stdOpenForm(kind);}));
+  if(K.who!=='dir'||isAdmin())main.appendChild(btn('➕ '+(kind==='train'?'Dodaj szkolenie':kind.indexOf('sa_')===0?(isAdmin()?'Wpisz arkusz opiekunki (np. z papieru)':'Wypełnij samoocenę'):'Nowy wpis'),'btn-p full',function(){_stdOpenForm(kind);}));
+  if(kind.indexOf('sa_')===0){var bp=btn('🖨️ Pusty arkusz do wydruku','btn-o full',function(){printDoc(K.t,_stdBodyHtml({kind:kind,data:{},bySig:'',emp:null}).replace('<h2>','<h2>Imię i nazwisko: ............................................ · ').replace(/<b>—<\/b>/g,kind==='sa_rel'?'wysoka / dobra / wymaga pracy':'tak / czasami / nie'));});bp.style.marginTop='8px';main.appendChild(bp);}
+  if(kind.indexOf('sa_')===0&&isAdmin()){var yr2=_stdYear(),miss=_stdEmps().filter(function(e){return !_stdHas(kind,e.id,yr2);});
+    main.appendChild(el('div',{class:'std-hint',style:'margin-top:10px'},miss.length?'⏳ Jeszcze bez arkusza w '+yr2+': <b>'+_esc(miss.map(userSig).join(', '))+'</b>':'✅ Wszystkie opiekunki wypełniły arkusz w '+yr2+'.'));}
   var yrF=stdYearF||_stdYear();
   var me=S.currentUser,list=_stdList(kind,function(r){
     if(yrF!=='all'&&_stdRecYear(r)!==yrF)return false;

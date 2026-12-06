@@ -4032,6 +4032,33 @@ function _stdYearClose(main){
   main.appendChild(c);
 }
 
+// ── Admin → Dokumenty: czytelny podgląd dzienników i planów (zamiast surowych danych) ──
+function _admKeyLbl(k){var m=String(k||'').match(/^(\d{4}-\d{2})(-\d{2})?_(.+)$/);if(!m)return k;return _esc(m[3])+' · '+(m[2]?_fmtDatePL(m[1]+m[2]):_stdMonthPL(m[1]));}
+function _admLogPrev(l){return _esc(_admLogPrev0(l));}
+function _admLogPrev0(l){if(!l||typeof l!=='object')return String(l||'').slice(0,80);
+  var e=(l.entries||[]),d=e.filter(function(x){return x&&x.done;}).length,t=e.map(function(x){return x&&(x.desc||x.type);}).filter(Boolean)[0]||'';
+  return (l.summary?l.summary:('Zajęcia: '+d+'/'+e.length+' zrealizowane'+(t?' · '+t:''))).slice(0,90);}
+function _admLogHtml(k,l){var g=String(k).split('_').slice(1).join('_'),dt=String(k).slice(0,10),e=(l&&l.entries)||[],h='<h1>Dziennik dnia</h1><h2>'+_esc(g)+' · '+_fmtDatePL(dt)+'</h2>';
+  h+='<h3>Zajęcia</h3><table><thead><tr><th>Godzina</th><th>Rodzaj</th><th>Opis</th><th>✓</th><th>Podpis</th></tr></thead><tbody>'+(e.length?e.map(function(x){return '<tr><td>'+_esc(x.time||'')+'</td><td>'+_esc(x.type||'')+'</td><td>'+_esc(x.desc||'')+'</td><td style="text-align:center">'+(x.done?'✓':'')+'</td><td>'+_esc(x.sig||'')+'</td></tr>';}).join(''):'<tr><td colspan="5">—</td></tr>')+'</tbody></table>';
+  var o=function(n,x){x=x||{};return '<tr><td>'+n+'</td><td>'+_esc(x.from||'')+'–'+_esc(x.to||'')+'</td><td>'+_esc(x.desc||'')+'</td><td style="text-align:center">'+(x.done?'✓':'')+'</td><td>'+_esc(x.sig||'')+'</td></tr>';};
+  h+='<h3>Pobyt na powietrzu</h3><table><thead><tr><th>Pora</th><th>Godziny</th><th>Opis</th><th>✓</th><th>Podpis</th></tr></thead><tbody>'+o('Przedpołudnie',l&&l.outdoorAM)+o('Popołudnie',l&&l.outdoorPM)+'</tbody></table>';
+  if(l&&l.summary)h+='<h3>Podsumowanie dnia</h3><div class="fta">'+_esc(l.summary).replace(/\n/g,'<br>')+'</div>';
+  return h+'<div class="sig-row"><div class="sig-box">Podpis rano: '+_esc((l&&l.sigAM)||'')+'</div><div class="sig-box">Podpis po południu: '+_esc((l&&l.sigPM)||'')+'</div></div>';}
+function _admPlanPrev(p){return _esc(_admPlanPrev0(p));}
+function _admPlanPrev0(p){if(Array.isArray(p)){var t=p.filter(function(d){return d&&!d.closed&&d.topic;}).map(function(d){return d.topic;});return (p.length+' dni'+(t.length?' · '+t.slice(0,3).join(', '):'')).slice(0,90);}
+  return String((p&&(p.content||p.text))||'').slice(0,90);}
+function _admPlanHtml(k,p){var h='<h1>Plan zajęć na miesiąc</h1><h2>'+_admKeyLbl(k)+'</h2>';
+  if(!Array.isArray(p))return h+'<div class="fta">'+_esc((p&&(p.content||p.text))||'').replace(/\n/g,'<br>')+'</div>';
+  return h+'<table><thead><tr><th style="width:60px">Dzień</th><th>Temat</th><th>Rano</th><th>Po południu</th></tr></thead><tbody>'+p.map(function(d){return '<tr'+(d.closed?' style="background:#f3f3f3"':'')+'><td>'+_esc(d.date||'')+'</td><td><b>'+_esc(d.topic||'')+'</b></td><td style="font-size:9pt">'+_esc(d.morning||'')+'</td><td style="font-size:9pt">'+_esc(d.afternoon||'')+'</td></tr>';}).join('')+'</tbody></table>';}
+function _admChild(id){return (S.children||[]).concat(S.childrenArchive||[]).find(function(c){return c.id===id;})||{id:id,name:id,group:''};}
+function _admUser(id){return (S.users||[]).find(function(u){return u.id===id;})||{id:id,name:id};}
+function _admObsPrev(e){var ag=OBS_DATA[e.ageGroup];if(!ag)return _esc(String(e.text||e.note||'').slice(0,80));var t=0,f=0;ag.sections.forEach(function(s,si){s.items.forEach(function(it,ii){t++;if((e.scores||{})[si+'_'+ii])f++;});});return 'Arkusz obserwacji · '+_esc(ag.label)+' · wypełniono '+f+'/'+t;}
+var ADM_LBL={desc:'Opis',action:'Podjęte działania',time:'Godzina',temp:'Temperatura',symptoms:'Objawy',description:'Opis',note:'Notatka',text:'Treść',parentInformed:'Powiadomienie rodzica',sig:'Podpis',reaction:'Reakcja',trigger:'Sytuacja / przyczyna',category:'Kategoria',type:'Rodzaj'};
+function _admRecHtml(title,child,e){var h='<h1>'+_esc(title)+'</h1><h2>'+_esc(child.name)+(child.group?' · '+_esc(child.group):'')+' · '+_fmtDatePL(e.date)+'</h2>';
+  Object.keys(e).forEach(function(k){var v=e[k];if(/^(id|date|by|byName|bySig|ts|_.*|corrections?)$/.test(k)||v==null||v===''||typeof v==='object')return;if(typeof v==='boolean')v=v?'tak':'nie';
+    h+='<div class="fl">'+_esc(ADM_LBL[k]||k)+'</div><div class="fta">'+_esc(String(v)).replace(/\n/g,'<br>')+'</div>';});
+  return h+'<div class="sig-row"><div class="sig-box">Podpis opiekunki</div><div class="sig-box">Podpis dyrektora</div></div>';}
+
 // ── STAFF ─────────────────────────────────────────────────────────────────────
 var staffEmpId=null, staffFormOpen=false;
 var STAFF_KINDS={std:{ic:'📘',name:'Wszystkie arkusze',plural:'Arkusze',nw:'',tt:''},eval:{ic:'📋',name:'Samoocena',plural:'Samooceny',nw:'Wypełnij nową samoocenę',tt:'Nowa samoocena'},diagnosis:{ic:'🔍',name:'Diagnoza',plural:'Diagnozy',nw:'Wypełnij nową diagnozę',tt:'Nowa diagnoza'},criteria:{ic:'⭐',name:'Ocena kryteriów',plural:'Oceny kryteriów',nw:'Nowa ocena kryteriów',tt:'Nowa ocena kryteriów'}};
@@ -6649,9 +6676,9 @@ function renderAdminDocs(main){
         type:'obs',
         typeLabel:'👁️ Obserwacja',
         subject:childName(childId),
-        area:e.area||e.category||'',
+        area:'',
         date:e.date||'',
-        preview:(e.text||e.note||e.content||'').slice(0,80),
+        preview:_admObsPrev(e),
         remove:function(childId,i){return function(){
           confirmDelete('Usunąć obserwację?',function(){
             var no=Object.assign({},S.observations||{});
@@ -6659,16 +6686,7 @@ function renderAdminDocs(main){
             setState({observations:no});showToast('Usunięto obserwację');render();
           });
         };}(childId,i),
-        print:function(childId,e){return function(){
-          var w=window.open('','_blank');if(!w){showToast('Zezwól na otwieranie okien');return;}
-          w.document.write('<html><head><meta charset="UTF-8"><title>Obserwacja</title><style>body{font-family:Arial,sans-serif;padding:30px;max-width:700px;margin:0 auto}h2{color:#5B8DEF}p{line-height:1.6}@media print{button{display:none}}</style></head><body>');
-          w.document.write('<h2>Obserwacja dziecka: '+childName(childId)+'</h2>');
-          if(e.area||e.category)w.document.write('<p><strong>Obszar:</strong> '+(e.area||e.category)+'</p>');
-          w.document.write('<p><strong>Data:</strong> '+(e.date||'-')+'</p>');
-          w.document.write('<p><strong>Opis:</strong><br>'+(e.text||e.note||e.content||'').replace(/\n/g,'<br>')+'</p>');
-          w.document.write('<br><button onclick="window.print()">🖨️ Drukuj</button></body></html>');
-          w.document.close();
-        };}(childId,e)
+        print:function(childId,e){return function(){printObs(_admChild(childId),e);};}(childId,e)
       });
     });
   });
@@ -6684,23 +6702,14 @@ function renderAdminDocs(main){
         subject:childName(childId),
         area:'',
         date:e.date||'',
-        preview:(e.symptoms||e.text||e.note||'').slice(0,80),
+        preview:_esc(String(e.desc||e.symptoms||e.text||e.note||'').slice(0,80)),
         remove:function(childId,i){return function(){
           confirmDelete('Usunąć zgłoszenie objawów?',function(){
             setLog('healthLog',childId,(S.healthLog[childId]||[]).filter(function(_,j){return j!==i;}));
             showToast('Usunięto');render();
           });
         };}(childId,i),
-        print:function(childId,e){return function(){
-          var w=window.open('','_blank');if(!w){showToast('Zezwól na otwieranie okien');return;}
-          w.document.write('<html><head><meta charset="UTF-8"><title>Objawy</title><style>body{font-family:Arial,sans-serif;padding:30px;max-width:700px}h2{color:#E8526A}@media print{button{display:none}}</style></head><body>');
-          w.document.write('<h2>Zgłoszenie objawów: '+childName(childId)+'</h2>');
-          w.document.write('<p><strong>Data:</strong> '+(e.date||'-')+'</p>');
-          w.document.write('<p><strong>Objawy:</strong><br>'+(e.symptoms||e.text||e.note||'').replace(/\n/g,'<br>')+'</p>');
-          if(e.action)w.document.write('<p><strong>Podjęte działania:</strong><br>'+e.action.replace(/\n/g,'<br>')+'</p>');
-          w.document.write('<br><button onclick="window.print()">🖨️ Drukuj</button></body></html>');
-          w.document.close();
-        };}(childId,e)
+        print:function(childId,e){return function(){printDoc('Objawy chorobowe',_admRecHtml('Zgłoszenie objawów chorobowych',_admChild(childId),e));};}(childId,e)
       });
     });
   });
@@ -6716,23 +6725,14 @@ function renderAdminDocs(main){
         subject:childName(childId),
         area:'',
         date:e.date||'',
-        preview:(e.description||e.text||e.note||'').slice(0,80),
+        preview:_esc(String(e.desc||e.description||e.text||e.note||'').slice(0,80)),
         remove:function(childId,i){return function(){
           confirmDelete('Usunąć zgłoszenie zachowania?',function(){
             setLog('behaviorLog',childId,(S.behaviorLog[childId]||[]).filter(function(_,j){return j!==i;}));
             showToast('Usunięto');render();
           });
         };}(childId,i),
-        print:function(childId,e){return function(){
-          var w=window.open('','_blank');if(!w){showToast('Zezwól na otwieranie okien');return;}
-          w.document.write('<html><head><meta charset="UTF-8"><title>Zachowanie</title><style>body{font-family:Arial,sans-serif;padding:30px;max-width:700px}h2{color:#F4A94E}@media print{button{display:none}}</style></head><body>');
-          w.document.write('<h2>Trudne zachowanie: '+childName(childId)+'</h2>');
-          w.document.write('<p><strong>Data:</strong> '+(e.date||'-')+'</p>');
-          w.document.write('<p><strong>Opis:</strong><br>'+(e.description||e.text||e.note||'').replace(/\n/g,'<br>')+'</p>');
-          if(e.action)w.document.write('<p><strong>Reakcja:</strong><br>'+e.action.replace(/\n/g,'<br>')+'</p>');
-          w.document.write('<br><button onclick="window.print()">🖨️ Drukuj</button></body></html>');
-          w.document.close();
-        };}(childId,e)
+        print:function(childId,e){return function(){printDoc('Trudne zachowanie',_admRecHtml('Trudne zachowanie',_admChild(childId),e));};}(childId,e)
       });
     });
   });
@@ -6756,23 +6756,7 @@ function renderAdminDocs(main){
             setState({employeeEvals:ne});showToast('Usunięto ocenę');render();
           });
         };}(userId,i),
-        print:function(userId,e){return function(){
-          var u=(S.users||[]).find(function(x){return x.id===userId;})||{name:userId};
-          var w=window.open('','_blank');if(!w){showToast('Zezwól na otwieranie okien');return;}
-          w.document.write('<html><head><meta charset="UTF-8"><title>Ocena</title><style>body{font-family:Arial,sans-serif;padding:30px;max-width:700px}h2{color:#5B8DEF}table{width:100%;border-collapse:collapse;margin:16px 0}td,th{border:1px solid #ddd;padding:8px;font-size:13px}th{background:#EEF4FF}@media print{button{display:none}}</style></head><body>');
-          w.document.write('<h2>Ocena pracownika: '+userSig(u)+'</h2>');
-          w.document.write('<p><strong>Data:</strong> '+(e.date||'-')+'</p>');
-          w.document.write('<p><strong>Średnia ocena:</strong> '+(e._avgScale||0).toFixed(1)+' / 5</p>');
-          if(e.selfNote)w.document.write('<p><strong>Samoocena:</strong> '+e.selfNote+'</p>');
-          if(e.evalNote)w.document.write('<p><strong>Uwagi kierownika:</strong> '+e.evalNote+'</p>');
-          if(e.criteria&&e.criteria.length){
-            w.document.write('<table><tr><th>Kryterium</th><th>Ocena</th></tr>');
-            e.criteria.forEach(function(c){w.document.write('<tr><td>'+c.label+'</td><td>'+c.scale+' / 5</td></tr>');});
-            w.document.write('</table>');
-          }
-          w.document.write('<br><button onclick="window.print()">🖨️ Drukuj</button></body></html>');
-          w.document.close();
-        };}(userId,e)
+        print:function(userId,e){return function(){_staffPrint(e.type==='criteria'?'criteria':'eval',_admUser(userId),e);};}(userId,e)
       });
     });
   });
@@ -6788,7 +6772,7 @@ function renderAdminDocs(main){
         subject:userName(userId),
         area:'',
         date:e.date||'',
-        preview:(e.notes||'').slice(0,80),
+        preview:_esc(String(e.notes||e.q_ownStrengths||'').slice(0,80)),
         remove:function(userId,i){return function(){
           confirmDelete('Usunąć diagnozę?',function(){
             var nd=Object.assign({},S.employeeDiagnosis||{});
@@ -6796,16 +6780,7 @@ function renderAdminDocs(main){
             setState({employeeDiagnosis:nd});showToast('Usunięto diagnozę');render();
           });
         };}(userId,i),
-        print:function(userId,e){return function(){
-          var u=(S.users||[]).find(function(x){return x.id===userId;})||{name:userId};
-          var w=window.open('','_blank');if(!w){showToast('Zezwól na otwieranie okien');return;}
-          w.document.write('<html><head><meta charset="UTF-8"><title>Diagnoza</title><style>body{font-family:Arial,sans-serif;padding:30px;max-width:700px}h2{color:#52C97B}@media print{button{display:none}}</style></head><body>');
-          w.document.write('<h2>Diagnoza obszarów: '+userSig(u)+'</h2>');
-          w.document.write('<p><strong>Data:</strong> '+(e.date||'-')+'</p>');
-          if(e.notes)w.document.write('<p><strong>Notatki:</strong><br>'+e.notes.replace(/\n/g,'<br>')+'</p>');
-          w.document.write('<br><button onclick="window.print()">🖨️ Drukuj</button></body></html>');
-          w.document.close();
-        };}(userId,e)
+        print:function(userId,e){return function(){printDiagnosis(_admUser(userId),e);};}(userId,e)
       });
     });
   });
@@ -6817,10 +6792,10 @@ function renderAdminDocs(main){
       id:'plan_'+key,
       type:'plan',
       typeLabel:'📅 Plan miesięczny',
-      subject:key,
+      subject:_admKeyLbl(key),
       area:'',
       date:(plan.month||key)+'',
-      preview:(plan.content||plan.text||JSON.stringify(plan)).slice(0,80),
+      preview:_admPlanPrev(plan),
       remove:function(key){return function(){
         confirmDelete('Usunąć plan miesięczny?',function(){
           var np=Object.assign({},S.monthlyPlans||{});
@@ -6828,15 +6803,7 @@ function renderAdminDocs(main){
           setState({monthlyPlans:np});showToast('Usunięto plan');render();
         });
       };}(key),
-      print:function(key,plan){return function(){
-        var w=window.open('','_blank');if(!w){showToast('Zezwól na otwieranie okien');return;}
-        w.document.write('<html><head><meta charset="UTF-8"><title>Plan</title><style>body{font-family:Arial,sans-serif;padding:30px;max-width:700px}h2{color:#5B8DEF}@media print{button{display:none}}</style></head><body>');
-        w.document.write('<h2>Plan miesięczny: '+key+'</h2>');
-        var content=typeof plan==='string'?plan:(plan.content||plan.text||JSON.stringify(plan,null,2));
-        w.document.write('<pre style="white-space:pre-wrap;font-family:Arial;font-size:13px;line-height:1.6">'+content+'</pre>');
-        w.document.write('<br><button onclick="window.print()">🖨️ Drukuj</button></body></html>');
-        w.document.close();
-      };}(key,plan)
+      print:function(key,plan){return function(){printDoc('Plan zajęć',_admPlanHtml(key,plan));};}(key,plan)
     });
   });
 
@@ -6847,10 +6814,10 @@ function renderAdminDocs(main){
       id:'log_'+dateKey,
       type:'dlog',
       typeLabel:'📓 Dziennik dnia',
-      subject:dateKey,
+      subject:_admKeyLbl(dateKey),
       area:'',
-      date:dateKey,
-      preview:(log.summary||log.content||JSON.stringify(log)).slice(0,80),
+      date:String(dateKey).slice(0,10),
+      preview:_admLogPrev(log),
       remove:function(dateKey){return function(){
         confirmDelete('Usunąć dziennik dnia?',function(){
           var nl=Object.assign({},S.dailyLogs||{});
@@ -6858,15 +6825,7 @@ function renderAdminDocs(main){
           setState({dailyLogs:nl});showToast('Usunięto dziennik');render();
         });
       };}(dateKey),
-      print:function(dateKey,log){return function(){
-        var w=window.open('','_blank');if(!w){showToast('Zezwól na otwieranie okien');return;}
-        w.document.write('<html><head><meta charset="UTF-8"><title>Dziennik</title><style>body{font-family:Arial,sans-serif;padding:30px;max-width:700px}h2{color:#5B8DEF}@media print{button{display:none}}</style></head><body>');
-        w.document.write('<h2>Dziennik dnia: '+dateKey+'</h2>');
-        var content=typeof log==='string'?log:(log.summary||log.content||JSON.stringify(log,null,2));
-        w.document.write('<pre style="white-space:pre-wrap;font-family:Arial;font-size:13px;line-height:1.6">'+content+'</pre>');
-        w.document.write('<br><button onclick="window.print()">🖨️ Drukuj</button></body></html>');
-        w.document.close();
-      };}(dateKey,log)
+      print:function(dateKey,log){return function(){printDoc('Dziennik dnia',_admLogHtml(dateKey,log));};}(dateKey,log)
     });
   });
 

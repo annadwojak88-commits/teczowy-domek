@@ -1052,7 +1052,7 @@ function showDocViewer(title,html,printFn){
 }
 function printDoc(title, body){
   var logoHtml = '<div class="logo-row"><img src="'+LOGO+'" style="height:60px;width:auto"/><br><strong>Zesp&oacute;&lstrok; &Zdot;&lstrok;obk&oacute;w T&eogon;czowy Domek</strong><div class="divider"></div></div>';
-  if(_docViewFn){var pf=_docViewFn;showDocViewer(title,logoHtml+body,function(){pf();});return;}
+  _docView(title,_fullDoc(title,logoHtml+body));return;
   var w = window.open('','_blank');
   if(!w){showToast('Zezwól na otwieranie okien w przeglądarce');return;}
   w.document.write('<!DOCTYPE html><html lang="pl"><head><meta charset="UTF-8"><title>'+title+'</title><style>'+PRINT_CSS+'</style></head><body>'+logoHtml+body+'<script>window.onload=function(){window.print()}<\/script></body></html>');
@@ -2258,8 +2258,8 @@ function renderDaily(main){
   main.appendChild(el('div',{style:'text-align:center;font-size:11px;color:var(--lt);margin:4px 0 10px'},'💡 Dane zapisują się automatycznie po każdej zmianie'));
 
   // Przycisk drukowania/pobierania
-  const printBtn=btn('🖨️ Drukuj / Pobierz PDF','btn-o full',function(){
-    const wn=window.open('','_blank');
+  const printBtn=btn('📄 Podgląd / PDF / Druk','btn-o full',function(){
+    const wn=_bufWin('Dziennik dnia');
     const entries=log.entries.map(function(e){
       return '<tr><td>'+e.time+'</td><td>'+e.type+'</td><td>'+(e.desc||'')+'</td><td>'+(e.done?'✓':'')+'</td><td>'+(e.sig||'')+'</td></tr>';
     }).join('');
@@ -2580,6 +2580,7 @@ function _stdBacklog(){
     (S.groups||[]).forEach(function(g){_stdGroupTasks(g).forEach(function(t){out.push(t);});});
     _stdEmps().forEach(function(e){var t=_stdEmpTasks(e).filter(function(x){return x.red;});if(t.length)out.push({ic:'📘',t:'Standardy — '+userSig(e),s:t.map(function(x){return x.t;}).join(' · '),red:true,go:function(){_stdGo('home');}});});
     _stdList('complaint',function(r){return !r.data.odp;}).forEach(function(r){var due=_stdComplaintDue(r),d=_stdDays(today(),due);if(d<=3)out.push({ic:'📮',t:'Odpowiedź na '+({skarga:'skargę',wniosek:'wniosek',uwaga:'uwagę'}[r.data.rodzaj]||'zgłoszenie')+' z '+_fmtDatePL(r.data.date),s:d<0?'termin minął '+_fmtDatePL(due):'termin '+_fmtDatePL(due),red:true,go:function(){_stdOpenForm('complaint',null,r);}});});
+    _stdAdaptTasks(null).filter(function(x){return x.red;}).forEach(function(t){out.push(t);});
     var nm=_stdPubMsgs().filter(function(x){return !x.handled;}).length;if(nm)out.push({ic:'📮',t:'Nowe zgłoszenia od rodziców ('+nm+')',s:'z formularza online – przejrzyj i przyjmij do rejestru',red:true,go:function(){_stdGo('inbox');}});
     _stdList('newemp',function(r){return r.data.ocena==='w trakcie'&&r.data.endDate&&_stdDays(today(),r.data.endDate)<=7;}).forEach(function(r){out.push({ic:'🌱',t:'Ocena końcowa – '+(r.data.name||'nowa opiekunka'),s:'koniec okresu adaptacyjnego '+_fmtDatePL(r.data.endDate),red:_stdDays(today(),r.data.endDate)<0,go:function(){stdView='view';stdViewRec=r.id;stdForm=null;render();window.scrollTo(0,0);}});});
     var tp=_stdTeamPlan();tp.d.forEach(function(dt,k){if(!dt||tp.held.length>k)return;var dd=_stdDays(today(),dt);if(dd>7)return;
@@ -2589,6 +2590,7 @@ function _stdBacklog(){
     var me=_stdU(S.currentUser.id)||S.currentUser;if(!_stdIn(me.id))return out.map(function(t){var g=t.go;t.go=function(){window._zalOpen=false;currentTab='standardy';g();};return t;});
     _stdEmpTasks(me).forEach(function(t){if(t.red||t.k==='fb'||t.soon)out.push(t);});
     _stdGroupTasks(S.currentUser.group).forEach(function(t){out.push(t);});
+    _stdAdaptTasks(S.currentUser.group).forEach(function(t){out.unshift(t);});
   }
   out.forEach(function(t){var g=t.go;t.go=function(){window._zalOpen=false;currentTab='standardy';g();};});
   return out;
@@ -2642,6 +2644,7 @@ function _stdBtnGrid(main,kinds,title){
 function _stdRenderEmp(main){
   var me=_stdU(S.currentUser.id)||S.currentUser,yr=_stdYear(),c=_stdCfg();
   main.appendChild(el('div',{class:'muted',style:'margin:-6px 0 12px'},'Rok szkolny '+yr+'. Tu wypełniasz dokumenty wymagane przez standardy opieki – zostają w aplikacji, dyrektor je sprawdza.'));
+  var _at=_stdAdaptTasks(me.group);if(_at.length){var ac=el('div',{class:'card',style:'border:2px solid #F4A94E'});ac.appendChild(el('div',{class:'card-h'},'🌱 Nowe dzieci – karta adaptacji'));ac.appendChild(el('div',{class:'muted',style:'margin:-4px 0 8px'},'Kartę adaptacji wypełniamy w pierwszych 2 dniach pobytu dziecka – każdego dnia kilka kliknięć.'));_at.forEach(function(t){ac.appendChild(_stdTile(t.ic,t.t,t.s,t.red?'late':'todo',t.go));});main.appendChild(ac);}
   var card=el('div',{class:'card'});card.appendChild(el('div',{class:'card-h'},'✅ Moje zadania w tym roku'));
   var _st=_stdStaffSt;if(_st&&_st.open)card.appendChild(_stdTile('💬','Anonimowa ankieta dla personelu',_st.done?'dziękujemy – Twoja odpowiedź została zapisana ✓':'zajmie ok. 3 minuty – nikt nie zobaczy, kto co odpowiedział',_st.done?'done':'todo',function(){if(!_st.done)_stdGo('staffform');}));
   var _ms=_stdMyStart();if(_ms){var _n=_stdStartDone(_ms);card.appendChild(_stdTile('🌱','Moja lista startowa',_n+' z '+STD_START.length+' kroków'+(_n===STD_START.length?' ✓':''),_n===STD_START.length?'done':'todo',function(){_stdGo('startlist');}));}
@@ -3392,6 +3395,7 @@ function _stdDeadlines(){
   // informacja zwrotna (opiekunka)
   _stdList('obs_z',function(r){return r.data.emp===me.id&&!r.ack;}).forEach(function(r){var dd=new Date(r.data.date+'T00:00:00');dd.setDate(dd.getDate()+7);
     add('Potwierdź informację zwrotną z obserwacji','std 12.3',dd.toISOString().slice(0,10),false,function(){currentTab='standardy';stdView='view';stdViewRec=r.id;render();});});
+  _stdAdaptTasks(adm?null:me.group).forEach(function(t){add(t.t,'std 15',t.due,false,t.go,'w pierwszych 2 dniach pobytu');});
   if(!adm&&_stdStaffSt&&_stdStaffSt.open&&!_stdStaffSt.done)add('Anonimowa ankieta dla personelu','std 12',y1+'-06-30',false,function(){currentTab='standardy';_stdGo('staffform');},'ok. 3 minuty');
   if(adm){
     var bez=cnt(function(e){return _stdList('obs_z',function(r){return r.data.emp===e.id&&_stdRecYear(r)===yr;}).length>0;});
@@ -3699,6 +3703,52 @@ function _stdRenderAcc(main){
     var bs=el('div',{class:'doc-btns'});bs.appendChild(btn('👁️ Otwórz','btn-o btn-sm',function(){currentTab='children';childViewId=x.ch.id;childTab='accident';render();window.scrollTo(0,0);}));bs.appendChild(btn('🖨️','btn-pr btn-sm',function(){printAccident(x.ch,x.a);}));r.appendChild(bs);c.appendChild(r);});
   main.appendChild(c);
   main.appendChild(btn('🖨️ Drukuj rejestr jako tabelę','btn-pr full',function(){printDoc('Rejestr wypadków',_stdAccHtml(yr));}));
+}
+
+// ── podgląd dokumentu: najpierw widok, potem PDF lub druk ──
+var H2P_URL='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+function _bufWin(title){var buf=[];return {document:{write:function(s){buf.push(s);},close:function(){}},print:function(){_docView(title,buf.join(''));},focus:function(){}};}
+function _fullDoc(title,inner,css){return '<!DOCTYPE html><html lang="pl"><head><meta charset="UTF-8"><title>'+_esc(title)+'</title><style>'+(css||PRINT_CSS)+'</style></head><body>'+inner+'</body></html>';}
+function _cleanDoc(full){return String(full).replace(/<script[\s\S]*?<\/script>/gi,'').replace(/<div class="hint-print">[\s\S]*?<\/div>/,'').replace(/<button[^>]*window\.print\(\)[^>]*>[\s\S]*?<\/button>/gi,'');}
+function _printWin(title,full){var w=window.open('','_blank');if(!w){showToast('Zezwól na otwieranie okien w przeglądarce');return;}
+  w.document.write(_cleanDoc(full).replace(/<\/body>/i,'<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body>'));w.document.close();}
+function _pdfName(t){return String(t||'dokument').replace(/[\\/:*?"<>|#&']/g,'').replace(/\s+/g,' ').trim().slice(0,80)+'.pdf';}
+function _docPdf(title,full,btnEl){
+  var f=document.createElement('iframe');f.style.cssText='position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0;visibility:hidden';
+  f.srcdoc=_cleanDoc(full).replace(/<\/head>/i,'<style>body{width:794px;padding:0 6px;background:#fff}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head>');
+  var done=function(ok){if(btnEl){btnEl.disabled=false;btnEl.textContent='📄 Pobierz PDF';}setTimeout(function(){f.remove();},500);if(!ok)showToast('⚠️ Nie udało się utworzyć PDF – sprawdź internet albo użyj „Drukuj” → „Zapisz jako PDF”');};
+  if(btnEl){btnEl.disabled=true;btnEl.textContent='⏳ Tworzę PDF…';}
+  f.onload=function(){var w=f.contentWindow,d=f.contentDocument;var s=d.createElement('script');s.src=H2P_URL;
+    s.onload=function(){try{w.html2pdf().set({margin:[10,8,12,8],filename:_pdfName(title),image:{type:'jpeg',quality:0.95},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['tr','.sig-row','.f','h3']}}).from(d.body).save().then(function(){done(true);showToast('PDF zapisany ✓');},function(){done(false);});}catch(e){done(false);}};
+    s.onerror=function(){done(false);};d.head.appendChild(s);};
+  document.body.appendChild(f);
+}
+function _docView(title,full){
+  var old=document.getElementById('doc-viewer');if(old)old.remove();
+  var v=document.createElement('div');v.id='doc-viewer';v.className='doc-viewer';
+  var bar=document.createElement('div');bar.className='dv-bar';
+  var t=document.createElement('div');t.className='dv-title';t.textContent=title;bar.appendChild(t);
+  var pd=document.createElement('button');pd.className='btn btn-p';pd.textContent='📄 Pobierz PDF';pd.onclick=function(){_docPdf(title,full,pd);};bar.appendChild(pd);
+  var pb=document.createElement('button');pb.className='btn btn-pr';pb.textContent='🖨️ Drukuj';pb.onclick=function(){_printWin(title,full);};bar.appendChild(pb);
+  var cb=document.createElement('button');cb.className='btn btn-o';cb.textContent='✕';cb.title='Zamknij';cb.onclick=function(){v.remove();document.body.style.overflow='';};bar.appendChild(cb);
+  v.appendChild(bar);
+  var fr=document.createElement('iframe');fr.className='dv-frame';fr.setAttribute('title',title);
+  fr.srcdoc=_cleanDoc(full).replace(/<\/head>/i,'<meta name="viewport" content="width=device-width,initial-scale=1"><style>body{padding:18px 16px 40px;max-width:820px;margin:0 auto;background:#fff}img{max-width:100%}.fr{flex-wrap:wrap}table{display:block;overflow-x:auto}</style></head>');
+  v.appendChild(fr);document.body.appendChild(v);document.body.style.overflow='hidden';
+}
+
+// ── przypomnienia: karta adaptacji w pierwszych 2 dniach ──
+function _stdAdaptTasks(g){
+  var out=[],t=today();
+  (S.children||[]).forEach(function(c){
+    if(!c.joinDate||(g&&c.group!==g))return;
+    var dd=_stdDays(t,c.joinDate);if(dd>3||dd<-30)return;
+    var due=_stdAddWork(c.joinDate,1),late=t>due,ad=_stdList('adapt',function(r){return r.data.child===c.id;})[0];
+    var go=function(){currentTab='children';childViewId=c.id;childTab='adapt';stdView='home';stdForm=null;render();window.scrollTo(0,0);};
+    if(!ad)out.push({k:'adapt',ic:'🌱',t:'Karta adaptacji – '+c.name+(isAdmin()?' ('+(c.group||'')+')':''),s:dd>0?'zaczyna '+_fmtDatePL(c.joinDate)+' – załóż kartę w 1. dniu':(late?'termin minął '+_fmtDatePL(due)+' – wypełnij kartę':'wypełnij w pierwszych 2 dniach (do '+_fmtDatePL(due)+')'),red:dd<=0,soon:true,due:due,go:go});
+    else if(!ad.data.end&&(ad.data.days||[]).length<2&&t>=due)out.push({k:'adapt',ic:'🌱',t:'Karta adaptacji – '+c.name+': uzupełnij 2. dzień',s:'wpisano '+((ad.data.days||[]).length)+' z 2 dni adaptacji',red:true,soon:true,due:due,go:go});
+  });
+  return out;
 }
 
 // ── STAFF ─────────────────────────────────────────────────────────────────────
@@ -4531,8 +4581,7 @@ function _collectPrints(fn){
 }
 function printMany(title,parts){
   if(!parts||!parts.length){showToast('Brak danych do raportu');return;}
-  var w=window.open('','_blank');
-  if(!w){showToast('Zezwól na otwieranie okien w przeglądarce');return;}
+  var w=_bufWin(title);
   var logoHtml='<div class="logo-row"><img src="'+LOGO+'" style="height:60px;width:auto"/><br><strong>Zesp&oacute;&lstrok; &Zdot;&lstrok;obk&oacute;w T&eogon;czowy Domek</strong><div class="divider"></div></div>';
   var css=PRINT_CSS+'.pdf-page{page-break-after:always;break-after:page}.pdf-page:last-child{page-break-after:auto;break-after:auto}'+
     '.rtab{width:100%;border-collapse:collapse;font-size:9.5pt;margin-top:8px}.rtab th{background:#EEF3FF;text-align:left;padding:6px;border:1px solid #ccd}.rtab td{padding:6px;border:1px solid #dde;vertical-align:top}'+
@@ -4541,7 +4590,7 @@ function printMany(title,parts){
   w.document.write('<!DOCTYPE html><html lang="pl"><head><meta charset="UTF-8"><title>'+title+'</title><style>'+css+'</style></head><body>'+
     '<div class="hint-print">💡 Aby zapisać jako PDF: w oknie drukowania wybierz <b>„Zapisz jako PDF”</b> (na telefonie: Udostępnij / Drukuj → Zapisz jako PDF).</div>'+
     body+'<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>');
-  w.document.close();
+  w.document.close();w.print();
 }
 function _rptChildren(grp){return (S.children||[]).filter(function(c){return grp==='all'||c.group===grp;}).slice().sort(function(a,b){return a.name.localeCompare(b.name,'pl');});}
 function _latestObs(c){var l=(S.observations[c.id]||[]).slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date));});return l[0]||null;}

@@ -1112,7 +1112,7 @@ function printAccident(child, a){
     '<div class="fr">'+fv('Data wypadku',a.date)+fv('Godzina',a.time)+fv('Miejsce',a.place)+'</div>'+
     '<div class="fr">'+fv('Rodzaj zajęć',a.activityType)+'</div>'+
     '<h3>Opis wypadku i urazów</h3>'+ta('Opis wypadku i przyczyny',a.description)+ta('Rodzaj i opis urazu',a.injuryType)+
-    '<h3>Udzielona pomoc</h3>'+ta('Pierwsza pomoc',a.firstAid)+
+    '<h3>Udzielona pomoc</h3>'+ta('Pierwsza pomoc',a.firstAid)+ta('Powiadomienie rodzica',a.parentInfo)+
     '<h3>Nadzór i świadkowie</h3>'+
     '<div class="fr">'+fv('Osoba sprawująca nadzór',a.supervisor)+fv('Obecna w chwili wypadku?',a.supervisorPresent)+'</div>'+
     ta('Świadkowie wypadku',a.witnesses)+
@@ -1833,6 +1833,7 @@ function renderChildObs(main, child){
     const right=el('div',{style:'display:flex;align-items:center;gap:8px;margin-left:auto'});
     right.innerHTML='<div style="text-align:right"><div style="font-size:12px;color:var(--lt)">Wypełniono</div><div style="font-weight:800;color:var(--p)">'+filled+'/'+total+'</div></div>';
     const pb=btn('🖨️','btn-pr',function(){printObs(child,o);});
+    const _pib=btn('💌','btn-o btn-sm',function(){_stdParInfoFromObs(child,o);});_pib.title='Informacja dla rodzica';right.appendChild(_pib);
     const eb=btn('✏️','btn-o btn-sm',function(){var d2=getObsDraft(child.id,o.id);obsFormData=d2?d2.data:_clone(o);obsFormActive=true;obsEditId=o.id;render();});
     const db=el('button',{style:'background:#FFF0F2;border:1px solid var(--r);color:var(--r);border-radius:8px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer'},'🗑️');
     db.onclick=function(){confirmDelete('Usunąć tę obserwację?',function(){trashLog('observations',child,o,'Obserwacja');render();});};
@@ -2023,7 +2024,7 @@ function renderAccidentForm(main, child){
   card.appendChild(el('div',{style:'font-weight:800;font-size:15px;color:var(--r);margin-bottom:14px'},'🚨 Protokół Powypadkowy'));
   const fields=[['date','Data wypadku','date'],['time','Godzina wypadku'],['injuryType','Rodzaj urazu'],['place','Miejsce wypadku'],['activityType','Rodzaj zajęć'],['supervisor','Osoba sprawująca nadzór'],['supervisorPresent','Czy była obecna?'],['team1','Członek zespołu 1'],['team2','Członek zespołu 2']];
   fields.forEach(function(f){var k=f[0],l=f[1],t=f[2];card.appendChild(inp(l,accFormData[k],function(v){accFormData[k]=v;},{type:t||'text'}));});
-  [['injuryDesc','Opis urazu'],['description','Opis wypadku i przyczyny'],['firstAid','Udzielona pomoc'],['witnesses','Świadkowie'],['preventiveMeasures','Środki zapobiegawcze']].forEach(function(f){var k=f[0],l=f[1];card.appendChild(textarea(l,accFormData[k],function(v){accFormData[k]=v;}));});
+  [['injuryDesc','Opis urazu'],['description','Opis wypadku i przyczyny'],['firstAid','Udzielona pomoc'],['parentInfo','Powiadomienie rodzica – kiedy, w jaki sposób, kto powiadomił'],['witnesses','Świadkowie'],['preventiveMeasures','Środki zapobiegawcze']].forEach(function(f){var k=f[0],l=f[1];card.appendChild(textarea(l,accFormData[k],function(v){accFormData[k]=v;}));});
   const row=el('div',{class:'btn-row'});
   row.appendChild(btn('💾 Zapisz protokół','btn-r req-all',function(){
     const entry=Object.assign({},accFormData,{id:uid()});_stampBy(entry);
@@ -2427,7 +2428,9 @@ var STD_K={
  complaint:{ic:'📮',t:'Skarga / wniosek / uwaga rodzica',s:'Skargi i wnioski',std:'3.4, 16.4',who:'dir'},
  owe_y:{ic:'🔄',t:'Roczna analiza i konsultacja Planu OWE',s:'Analiza Planu OWE',std:'11.2, 16.7',who:'dir'},
  adapt:{ic:'🌱',t:'Karta adaptacji dziecka',s:'Karty adaptacji',std:'2.4, 15',who:'emp'},
- ipp:{ic:'🧩',t:'Indywidualny program pobytu',s:'Programy indywidualne',std:'13.4',who:'emp'}
+ ipp:{ic:'🧩',t:'Indywidualny program pobytu',s:'Programy indywidualne',std:'13.4',who:'emp'},
+ par_info:{ic:'💌',t:'Informacja dla rodzica o rozwoju dziecka',s:'Informacje dla rodziców',std:'16.3',who:'emp'},
+ evac:{ic:'🔥',t:'Próbna ewakuacja',s:'Próbne ewakuacje',std:'13',who:'dir'}
 };
 var STD_START=[
  ['Pierwszy dzień','Rozmowa wprowadzająca z dyrektorem – obowiązki, grafik, zasady pracy'],
@@ -2488,13 +2491,19 @@ function _stdF(kind){
      {k:'specj',t:'ta',l:'Współpraca ze specjalistami',opt:1},
      {k:'konsData',t:'date',l:'Konsultacja z rodzicem – data'},{k:'konsUwagi',t:'ta',l:'Uwagi / akceptacja rodzica'},
      {k:'review',t:'date',l:'Termin przeglądu programu'}],
+   par_info:[{k:'group',t:'sel',l:'Grupa',o:grp},{k:'child',t:'child',l:'Dziecko'},{k:'date',t:'date',l:'Data'},
+     {k:'mocne',t:'ta',l:'Co dziecko już potrafi – mocne strony'},{k:'praca',t:'ta',l:'Nad czym teraz pracujemy w żłobku'},{k:'dom',t:'ta',l:'Jak można wspierać dziecko w domu'},
+     {k:'rozmowa',t:'date',l:'Data rozmowy z rodzicem',opt:1},{k:'uwagi',t:'ta',l:'Uwagi i pytania rodzica',opt:1}],
+   evac:[{k:'date',t:'date',l:'Data ćwiczeń'},{k:'place',t:'sel',l:'Placówka',o:[['Żłobek nr 1 – ul. Malinowskiego 2','Żłobek nr 1 – ul. Malinowskiego 2'],['Żłobek nr 2 – ul. Dąbrowskiego 38','Żłobek nr 2 – ul. Dąbrowskiego 38']]},
+     {k:'godz',t:'tx',l:'Godzina ogłoszenia alarmu',ph:'np. 10:15'},{k:'czas',t:'num',l:'Czas ewakuacji (minuty)',st:'0.5'},{k:'dzieci',t:'num',l:'Liczba ewakuowanych dzieci'},{k:'pers',t:'num',l:'Liczba osób personelu'},
+     {k:'prow',t:'tx',l:'Kto prowadził ćwiczenia'},{k:'przebieg',t:'ta',l:'Przebieg (sygnał alarmu, drogi ewakuacyjne, miejsce zbiórki, sprawdzenie listy obecności)'},{k:'wnioski',t:'ta',l:'Wnioski i działania do poprawy',opt:1}],
    owe_y:[{k:'year',t:'sel',l:'Rok szkolny, którego dotyczy Plan',o:yrs},{k:'date',t:'date',l:'Data analizy'},{k:'obs',t:'ta',l:'Wnioski z obserwacji dzieci'},{k:'samo',t:'ta',l:'Wnioski z samoocen personelu i obserwacji zajęć'},{k:'ankieta',t:'ta',l:'Wnioski z ankiety rodziców'},{k:'konsData',t:'date',l:'Konsultacja Planu z rodzicami – data'},{k:'konsForma',t:'sel',l:'Forma konsultacji',o:[['zebranie','na zebraniu'],['ankieta','ankieta / formularz'],['aplikacja','aplikacja / e-mail – 14 dni na uwagi'],['rada','z radą rodziców']]},{k:'konsUwagi',t:'ta',l:'Uwagi rodziców do Planu',opt:1},{k:'zmiany',t:'ta',l:'Zmiany wprowadzone do Planu OWE'},{k:'zatw',t:'date',l:'Data zatwierdzenia nowego Planu',opt:1}]
   };
   return F[kind]||[];
 }
 
 // ── pomocnicze ──
-function _stdBackToChild(){if(!stdRet)return false;var c=stdRet;stdRet=null;stdForm=null;stdViewRec=null;stdView='home';currentTab='children';childViewId=c;childTab='adapt';render();window.scrollTo(0,0);return true;}
+var stdRetTab='adapt';function _stdBackToChild(){if(!stdRet)return false;var c=stdRet;stdRet=null;stdForm=null;stdViewRec=null;stdView='home';currentTab='children';childViewId=c;childTab=stdRetTab||'adapt';stdRetTab='adapt';render();window.scrollTo(0,0);return true;}
 function _stdThemeRows(m){var t=STD_THEMES[String(+String(m||'').slice(5))]||[];var r=t.map(function(x){return {t:x,s:'',u:''};});
   r.push({t:'Zajęcia stałe z Planu Dnia (gimnastyka, muzykoterapia, bajkoterapia, codzienny pobyt na powietrzu)',s:'',u:''});return r;}
 function _stdYear(d){return _schoolYearOf(d||today());}
@@ -2547,7 +2556,7 @@ function _stdTeamPlan(yr){yr=yr||_stdYear();var pl=((S.stdCfg||{}).teamPlan||{})
   return {yr:yr,d:[pl[0]||'',pl[1]||''],held:held};}
 function _stdTeamSet(yr,i,v){var c=Object.assign({},S.stdCfg||{}),tp=Object.assign({},c.teamPlan||{}),a=(tp[yr]||['','']).slice();a[i]=v;tp[yr]=a;c.teamPlan=tp;setState({stdCfg:c});}
 function _stdComplaintDue(r){return _stdAddWork(r.data.date,14);}
-function _stdCanEdit(r){if(isAdmin())return true;var K=STD_K[r.kind];if(!K||K.who==='dir')return false;return r.by===S.currentUser.id||(r.data.group&&r.data.group===S.currentUser.group&&(r.kind==='owe_m'||r.kind==='par_grp'||r.kind==='par_ind'||r.kind==='adapt'||r.kind==='ipp'));}
+function _stdCanEdit(r){if(isAdmin())return true;var K=STD_K[r.kind];if(!K||K.who==='dir')return false;return r.by===S.currentUser.id||(r.data.group&&r.data.group===S.currentUser.group&&(r.kind==='owe_m'||r.kind==='par_grp'||r.kind==='par_ind'||r.kind==='adapt'||r.kind==='ipp'||r.kind==='par_info'));}
 
 // zadania jednej opiekunki (do zaległości i pulpitu)
 function _stdEmpTasks(emp){
@@ -2601,6 +2610,7 @@ function renderStandardy(main){
   if(stdView==='list'&&stdListKind){_stdRenderList(main,stdListKind);return;}
   if(stdView==='inbox'&&isAdmin()){_stdRenderInbox(main);return;}
   if(stdView==='survey'&&isAdmin()){_stdRenderSurvey(main);return;}
+  if(stdView==='acc'&&isAdmin()){_stdRenderAcc(main);return;}
   if(!isAdmin()&&(stdView==='audit'||stdView==='sigs'))stdView='home';
   main.appendChild(el('div',{class:'section-title'},'📘 Standardy opieki'));
   var tabs=el('div',{class:'std-tabs'});
@@ -2731,13 +2741,17 @@ function _stdRenderDir(main){
 }
 
 function _stdRenderRegs(main){
-  var emp=['adapt','owe_m','par_grp','par_ind','ipp','train'];
+  var emp=['adapt','owe_m','par_grp','par_ind','par_info','ipp','train'];
   if(isAdmin()){
     _stdBtnGrid(main,['sa_hig','sa_pos','sa_rel'],'📋 Samooceny personelu (raz w roku)');
     _stdBtnGrid(main,['team','obs_z','train','newemp'],'👩 Zespół');
     _stdBtnGrid(main,['owe_m','owe_y'],'🗓️ Plan OWE');
     _stdBtnGrid(main,['adapt','ipp'],'👶 Dzieci');
-    _stdBtnGrid(main,['par_grp','par_ind','survey','complaint'],'👨‍👩‍👧 Rodzice');
+    _stdBtnGrid(main,['par_grp','par_ind','par_info','survey','complaint'],'👨‍👩‍👧 Rodzice');
+    var bc=el('div',{class:'card'});bc.appendChild(el('div',{class:'card-h'},'🛡️ Bezpieczeństwo'));var bg=el('div',{class:'std-grid'});
+    var b1=el('button',{class:'std-kbtn'});b1.innerHTML='<span>🚨</span><b>Rejestr wypadków dzieci</b><small>z protokołów w kartach dzieci</small>';b1.onclick=function(){_stdGo('acc');};bg.appendChild(b1);
+    var b2=el('button',{class:'std-kbtn'});b2.innerHTML='<span>🔥</span><b>Próbne ewakuacje</b><small>min. raz w roku w każdej placówce</small>';b2.onclick=function(){stdListKind='evac';_stdGo('list');};bg.appendChild(b2);
+    bc.appendChild(bg);main.appendChild(bc);
     var tk=el('div',{class:'card'});tk.appendChild(el('div',{class:'card-h'},'📁 Teczka do kontroli'));
     var ys=el('select',{class:'fs',style:'margin-bottom:10px'});var y0=+_stdYear().slice(0,4);[y0,y0-1].forEach(function(v){var l=v+'/'+String(v+1).slice(2);ys.appendChild(el('option',{value:l},'Rok szkolny '+l));});
     tk.appendChild(ys);tk.appendChild(btn('📁 Drukuj teczkę','btn-p full',function(){_stdPrintFolder(ys.value);}));main.appendChild(tk);
@@ -2762,6 +2776,8 @@ function _stdDocRow(r){
   else if(r.kind==='survey')sub=(d.year||'')+' · zwrot '+(d.back||0)+'/'+(d.sent||0);
   else if(r.kind==='complaint'){var due=_stdComplaintDue(r);sub=(d.rodzaj||'')+' · '+(d.odp?'odpowiedź '+_fmtDatePL(d.odp)+(d.odp>due?' (po terminie)':' ✓'):'⏳ odpowiedź do '+_fmtDatePL(due));}
   else if(r.kind==='owe_y')sub='Plan '+(d.year||'');
+  else if(r.kind==='par_info'){var c4=(S.children||[]).concat(S.childrenArchive||[]).find(function(c){return c.id===d.child;});sub=(c4?c4.name:'')+(d.rozmowa?' · rozmowa '+_fmtDatePL(d.rozmowa):'');}
+  else if(r.kind==='evac')sub=(d.place||'')+' · '+(d.czas||'?')+' min';
   else if(r.kind==='adapt'||r.kind==='ipp'){var c3=(S.children||[]).concat(S.childrenArchive||[]).find(function(c){return c.id===d.child;});sub=(c3?c3.name:'')+(r.kind==='adapt'?' · '+((d.days||[]).length)+' dni · '+(d.end?'zakończona '+_fmtDatePL(d.end):'w trakcie'):' · przegląd '+_fmtDatePL(d.review));}
   else if(r.kind.indexOf('sa_')===0)sub=userSig(_stdU(r.emp))||'';
   var row=el('div',{class:'doc-row'});
@@ -2775,7 +2791,7 @@ function _stdRenderList(main,kind){
   var K=STD_K[kind];
   var back=el('button',{class:'back-btn'},'← Rejestry');back.onclick=function(){_stdGo('regs');};main.appendChild(back);
   main.appendChild(el('div',{class:'section-title'},K.ic+' '+K.s));
-  var info={owe_m:'Na koniec każdego miesiąca opiekunka grupy zaznacza, co z Planu OWE zrealizowano, i zapisuje krótkie wnioski.',train:'Każdy pracownik: min. 10 godzin zegarowych szkoleń w roku. Wpisuj każde szkolenie, także wewnętrzne.',par_grp:'Min. 1 zebranie grupowe w roku. Rodziców trzeba powiadomić min. 14 dni wcześniej.',par_ind:'Rozmowy o rozwoju dziecka. Planowane – z co najmniej dwutygodniowym wyprzedzeniem.',team:'Spotkania organizacyjne personelu – min. 2 razy w roku, w terminach ustalonych przez dyrektora (wpisujesz je na Pulpicie), z krótką notatką. Plan OWE dyrektor sprawdza co miesiąc na podstawie planów zajęć od opiekunek.',obs_z:'Nadzór nad realizacją Planu OWE: obserwacja zajęć i informacja zwrotna dla opiekunki.',newemp:'Plan wdrożenia, przekazane dokumenty i ocena końcowa po okresie adaptacyjnym.',survey:'Badanie satysfakcji rodziców min. raz w roku i działania podjęte na podstawie wyników.',complaint:'Termin odpowiedzi: 14 dni roboczych od zgłoszenia (Regulamin § 16). Te dokumenty widzi tylko dyrektor.',adapt:'Karta adaptacji wg arkusza z poradnika do standardów: preadaptacja, przebieg dzień po dniu, rozmowy z rodzicem i podsumowanie.',ipp:'Dla dziecka o specjalnych potrzebach: program pobytu tworzony i konsultowany z rodzicami.',owe_y:'Coroczna analiza Planu OWE i jego konsultacja z rodzicami.',sa_hig:'Każda opiekunka wypełnia raz w roku w swoich zadaniach. Dyrektor może tu przejrzeć wszystkie arkusze albo wpisać arkusz wypełniony na papierze.',sa_pos:'Każda opiekunka wypełnia raz w roku w swoich zadaniach. Dyrektor może tu przejrzeć wszystkie arkusze albo wpisać arkusz wypełniony na papierze.',sa_rel:'Każda opiekunka wypełnia raz w roku w swoich zadaniach. Dyrektor może tu przejrzeć wszystkie arkusze albo wpisać arkusz wypełniony na papierze.'}[kind];
+  var info={owe_m:'Na koniec każdego miesiąca opiekunka grupy zaznacza, co z Planu OWE zrealizowano, i zapisuje krótkie wnioski.',train:'Każdy pracownik: min. 10 godzin zegarowych szkoleń w roku. Wpisuj każde szkolenie, także wewnętrzne.',par_grp:'Min. 1 zebranie grupowe w roku. Rodziców trzeba powiadomić min. 14 dni wcześniej.',par_ind:'Rozmowy o rozwoju dziecka. Planowane – z co najmniej dwutygodniowym wyprzedzeniem.',team:'Spotkania organizacyjne personelu – min. 2 razy w roku, w terminach ustalonych przez dyrektora (wpisujesz je na Pulpicie), z krótką notatką. Plan OWE dyrektor sprawdza co miesiąc na podstawie planów zajęć od opiekunek.',obs_z:'Nadzór nad realizacją Planu OWE: obserwacja zajęć i informacja zwrotna dla opiekunki.',newemp:'Plan wdrożenia, przekazane dokumenty i ocena końcowa po okresie adaptacyjnym.',survey:'Badanie satysfakcji rodziców min. raz w roku i działania podjęte na podstawie wyników.',complaint:'Termin odpowiedzi: 14 dni roboczych od zgłoszenia (Regulamin § 16). Te dokumenty widzi tylko dyrektor.',adapt:'Karta adaptacji wg arkusza z poradnika do standardów: preadaptacja, przebieg dzień po dniu, rozmowy z rodzicem i podsumowanie.',ipp:'Dla dziecka o specjalnych potrzebach: program pobytu tworzony i konsultowany z rodzicami.',owe_y:'Coroczna analiza Planu OWE i jego konsultacja z rodzicami.',par_info:'Krótka informacja dla rodzica po obserwacji rozwoju dziecka – do wydrukowania, omówienia i podpisania przez rodzica. Najszybciej: Karta dziecka → Obserwacje → przycisk 💌 przy obserwacji.',evac:'Ćwiczenia ewakuacji w każdej placówce – zalecane min. raz w roku. Zapisz przebieg, czas i wnioski.',sa_hig:'Każda opiekunka wypełnia raz w roku w swoich zadaniach. Dyrektor może tu przejrzeć wszystkie arkusze albo wpisać arkusz wypełniony na papierze.',sa_pos:'Każda opiekunka wypełnia raz w roku w swoich zadaniach. Dyrektor może tu przejrzeć wszystkie arkusze albo wpisać arkusz wypełniony na papierze.',sa_rel:'Każda opiekunka wypełnia raz w roku w swoich zadaniach. Dyrektor może tu przejrzeć wszystkie arkusze albo wpisać arkusz wypełniony na papierze.'}[kind];
   if(info)main.appendChild(el('div',{class:'muted',style:'margin:-6px 0 12px'},info+' <span class="badge">std '+K.std+'</span>'));
   if(K.who!=='dir'||isAdmin())main.appendChild(btn('➕ '+(kind==='train'?'Dodaj szkolenie':kind.indexOf('sa_')===0?(isAdmin()?'Wpisz arkusz opiekunki (np. z papieru)':'Wypełnij samoocenę'):'Nowy wpis'),'btn-p full',function(){_stdOpenForm(kind);}));
   if(kind.indexOf('sa_')===0){var bp=btn('🖨️ Pusty arkusz do wydruku','btn-o full',function(){printDoc(K.t,_stdBodyHtml({kind:kind,data:{},bySig:'',emp:null}).replace('<h2>','<h2>Imię i nazwisko: ............................................ · ').replace(/<b>—<\/b>/g,kind==='sa_rel'?'wysoka / dobra / wymaga pracy':'tak / czasami / nie'));});bp.style.marginTop='8px';main.appendChild(bp);}
@@ -2984,13 +3000,20 @@ function _stdSubmit(){
   try{if(!old&&f.kind==='obs_z'&&d.emp)sendNotification(d.emp,'👀 Masz nową informację zwrotną z obserwacji zajęć – przeczytaj i potwierdź w zakładce Standardy.');
     if(!old&&f.kind.indexOf('sa_')===0&&!isAdmin()){var ad=(S.users||[]).find(function(u){return u.role==='admin';});if(ad)sendNotification(ad.id,'📘 '+mySig()+' wypełniła: '+K.t+'.');}}catch(_e){}
   logChange((old?'Poprawiono: ':'Zapisano: ')+K.t+(rec.emp?' — '+userSig(_stdU(rec.emp)):''));
-  showToast('Zapisano ✓');stdForm=null;if((f.kind==='adapt'||f.kind==='ipp')&&_stdBackToChild())return;stdView='view';stdViewRec=rec.id;render();window.scrollTo(0,0);
+  showToast('Zapisano ✓');stdForm=null;if((f.kind==='adapt'||f.kind==='ipp'||f.kind==='par_info')&&_stdBackToChild())return;stdView='view';stdViewRec=rec.id;render();window.scrollTo(0,0);
 }
 
 // ── podgląd i wydruk ──
 function _stdBodyHtml(r){
   var K=STD_K[r.kind],d=r.data||{},h='';
   var who=r.emp?userSig(_stdU(r.emp)):'';
+  if(r.kind==='par_info'){var _c=(S.children||[]).concat(S.childrenArchive||[]).find(function(c){return c.id===d.child;});
+    h+='<h1>🌈 Jak rozwija się '+_esc(_c?_c.name.split(' ')[0]:'Wasze dziecko')+'</h1><h2>Informacja dla rodziców · Żłobek Tęczowy Domek · '+_esc(d.group||'')+' · '+_fmtDatePL(d.date)+'</h2>';
+    h+='<p style="margin:4px 0 8px">Drodzy Rodzice, dzielimy się z Wami tym, co zaobserwowałyśmy w ostatnim czasie. Każde dziecko rozwija się we własnym tempie – chętnie porozmawiamy i odpowiemy na pytania. 💛</p>';
+    [['mocne','Co już potrafi'],['praca','Nad czym teraz pracujemy w żłobku'],['dom','Jak możecie wspierać w domu']].forEach(function(x){h+='<div class="fl"><b>'+x[1]+'</b></div><div class="fta">'+(_esc(d[x[0]]||'').replace(/\n/g,'<br>')||'—')+'</div>';});
+    h+='<div class="fr"><div class="f"><div class="fl">Opiekunka</div><div class="fv">'+_esc(r.bySig||'')+'</div></div><div class="f"><div class="fl">Rozmowa z rodzicem</div><div class="fv">'+(d.rozmowa?_fmtDatePL(d.rozmowa):'')+'&nbsp;</div></div></div>';
+    h+='<div class="fl"><b>Uwagi i pytania rodzica</b></div><div class="fta" style="min-height:50px">'+(_esc(d.uwagi||'').replace(/\n/g,'<br>')||'&nbsp;')+'</div>';
+    return h+'<div class="sig-row"><div class="sig-box">Data i podpis opiekunki</div><div class="sig-box">Zapoznałam/em się – data i podpis rodzica</div></div>';}
   h+='<h1>'+_esc(K.t)+'</h1><h2>Standard '+K.std+' · rozporządzenie MRPiPS z 13.12.2024</h2>';
   h+='<div class="fr">'+(who?'<div class="f"><div class="fl">Pracownik</div><div class="fv">'+_esc(who)+'</div></div>':'')+'<div class="f"><div class="fl">Wypełnił/a</div><div class="fv">'+_esc(r.bySig||'')+'</div></div><div class="f"><div class="fl">Rok szkolny</div><div class="fv">'+_esc(_stdRecYear(r))+'</div></div></div>';
   _stdF(r.kind).forEach(function(fd){
@@ -3029,7 +3052,8 @@ function _stdBodyHtml(r){
   });
   if(r.kind==='complaint')h+='<p style="margin-top:8px">Termin odpowiedzi (14 dni roboczych): <b>'+_fmtDatePL(_stdComplaintDue(r))+'</b></p>';
   if(r.kind==='obs_z'){h+='<div class="fl">Potwierdzenie opiekunki</div><div class="fta">'+(r.ack?'Zapoznałam się z informacją zwrotną – '+_esc(r.ack.name)+', '+_fmtDatePL(r.ack.date):'— jeszcze nie potwierdzono —')+(r.ack&&r.ack.refl?'<br><br><b>Moja refleksja:</b> '+_esc(r.ack.refl):'')+'</div>';}
-  h+='<div class="sig-row"><div class="sig-box">Data i podpis '+(r.kind.indexOf('sa_')===0||r.kind==='train'?'pracownika':'osoby sporządzającej')+'</div><div class="sig-box">Data i podpis dyrektora</div></div>';
+  if(r.kind==='par_info')h+='<div class="sig-row"><div class="sig-box">Data i podpis opiekunki</div><div class="sig-box">Zapoznałam/em się – data i podpis rodzica</div></div>';
+  else h+='<div class="sig-row"><div class="sig-box">Data i podpis '+(r.kind.indexOf('sa_')===0||r.kind==='train'?'pracownika':'osoby sporządzającej')+'</div><div class="sig-box">Data i podpis dyrektora</div></div>';
   return h;
 }
 function _stdPrint(r){printDoc(STD_K[r.kind].t,_stdBodyHtml(r));}
@@ -3195,6 +3219,8 @@ function _stdRegCols(kind){
    complaint:[['Zgłoszenie',function(r){return D(r.data.date)+' · '+(r.data.forma||'');}],['Rodzaj / opis',function(r){return (r.data.rodzaj||'')+': '+(r.data.opis||'');}],['Rozpatrzenie',function(r){return r.data.rozp;}],['Odpowiedź',function(r){return r.data.odp?D(r.data.odp):'—';}],['W terminie?',function(r){return r.data.odp?(r.data.odp<=_stdComplaintDue(r)?'tak':'nie'):'termin '+D(_stdComplaintDue(r));}]],
    adapt:[['Dziecko',function(r){return ch(r.data.child);}],['Grupa',function(r){return r.data.group;}],['Początek',function(r){return D(r.data.start);}],['Opiekun wiodący',function(r){return U(r.data.lead);}],['Dni',function(r){return (r.data.days||[]).length;}],['Zakończenie',function(r){return r.data.end?D(r.data.end):'w trakcie';}]],
    ipp:[['Dziecko',function(r){return ch(r.data.child);}],['Opracowano',function(r){return D(r.data.date);}],['Konsultacja z rodzicem',function(r){return D(r.data.konsData);}],['Przegląd',function(r){return D(r.data.review);}]],
+   par_info:[['Data',function(r){return D(r.data.date);}],['Dziecko',function(r){return ch(r.data.child);}],['Grupa',function(r){return r.data.group;}],['Rozmowa z rodzicem',function(r){return r.data.rozmowa?D(r.data.rozmowa):'—';}],['Sporządziła',function(r){return r.bySig;}]],
+   evac:[['Data',function(r){return D(r.data.date)+' '+(r.data.godz||'');}],['Placówka',function(r){return r.data.place;}],['Czas',function(r){return (r.data.czas||'?')+' min';}],['Dzieci / personel',function(r){return (r.data.dzieci||0)+' / '+(r.data.pers||0);}],['Wnioski',function(r){return r.data.wnioski;}]],
    owe_y:[['Rok',function(r){return r.data.year;}],['Data analizy',function(r){return D(r.data.date);}],['Konsultacja z rodzicami',function(r){return D(r.data.konsData)+' – '+(r.data.konsForma||'');}],['Zmiany w Planie',function(r){return r.data.zmiany;}]],
    sa:[['Pracownik',function(r){return U(r.emp);}],['Rodzaj',function(r){return STD_K[r.kind].t.replace('Samoocena – ','');}],['Data',function(r){return D(r.data.date);}],['Wnioski',function(r){return r.data.wnioski;}]]
   };return C[kind]||[];
@@ -3231,7 +3257,8 @@ function _stdPrintFolder(yr){
   var sa=_stdAll().filter(function(r){return r.kind.indexOf('sa_')===0&&_stdRecYear(r)===yr;}).sort(function(x,y){return String(y.data.date).localeCompare(String(x.data.date));});
   sec('Samooceny personelu – zestawienie',_stdRegHtml('sa',sa,yr));
   // rejestry
-  ['owe_m','owe_y','team','obs_z','train','newemp','adapt','ipp','par_grp','par_ind','survey','complaint'].forEach(function(k){
+  sec('Rejestr wypadków dzieci',_stdAccHtml(yr));
+  ['owe_m','owe_y','team','obs_z','train','newemp','adapt','ipp','par_grp','par_ind','par_info','survey','complaint','evac'].forEach(function(k){
     var l=_stdList(k,function(r){return _stdRecYear(r)===yr||(k==='newemp');});sec('Rejestr: '+STD_K[k].s,_stdRegHtml(k,l,yr));});
   // załączniki – pełna treść
   var all=_stdAll().filter(function(r){return _stdRecYear(r)===yr&&r.kind!=='train';}).sort(function(x,y){return (x.kind+String(x.data.date||x.data.month)).localeCompare(y.kind+String(y.data.date||y.data.month));});
@@ -3256,6 +3283,12 @@ function _stdChildTab(main,child){
   ip.forEach(function(r){c2.appendChild(_stdChildRow(r,child));});
   c2.appendChild(btn('➕ Nowy program pobytu','btn-o full',function(){childViewId=null;stdRet=child.id;_stdOpenForm('ipp',{child:child.id,group:child.group});}));
   main.appendChild(c2);
+  var pi=_stdList('par_info',function(r){return r.data.child===child.id;});
+  var c3=el('div',{class:'card'});c3.appendChild(el('div',{class:'card-h'},'💌 Informacje dla rodziców'));
+  c3.appendChild(el('div',{class:'muted',style:'margin-bottom:10px'},'Po obserwacji rozwoju: co dziecko umie, nad czym pracujemy, jak wspierać w domu. Najwygodniej utworzyć ją przyciskiem 💌 przy obserwacji (zakładka Obserwacje).'));
+  pi.forEach(function(r){c3.appendChild(_stdChildRow(r,child));});
+  c3.appendChild(btn('➕ Nowa informacja dla rodzica','btn-o full',function(){var o=(S.observations[child.id]||[])[0];if(o)_stdParInfoFromObs(child,o);else{childViewId=null;stdRet=child.id;_stdOpenForm('par_info',{child:child.id,group:child.group});}}));
+  main.appendChild(c3);
 }
 function _stdChildRow(r,child){
   var row=_stdDocRow(r);var bs=row.querySelector('.doc-btns');
@@ -3367,6 +3400,7 @@ function _stdDeadlines(){
       add(dt?'Spotkanie organizacyjne zespołu ('+(k+1)+'/2)':'Ustal termin spotkania organizacyjnego ('+(k+1)+'/2)','std 12.1',dt||today(),tp.held.length>k,tgo,'2 razy w roku'+(dt?'':' – wpisz datę na Pulpicie'));});
     add('Ankieta satysfakcji rodziców','std 16.5',y1+'-05-31',_stdList('survey',function(r){return r.data.year===yr;}).length>0,go('survey'),'raz w roku');
     add('Roczna analiza i konsultacja Planu OWE','std 11.2, 16.7',y0===2026?'2027-01-31':y0+'-09-30',_stdList('owe_y',function(r){return r.data.year===yr;}).length>0,function(){currentTab='standardy';_stdOpenForm('owe_y');},'konsultacja z rodzicami – 14 dni na uwagi');
+    [['Żłobek nr 1 – ul. Malinowskiego 2','Malinowskiego'],['Żłobek nr 2 – ul. Dąbrowskiego 38','Dąbrowskiego']].forEach(function(pl){add('Próbna ewakuacja – '+pl[1],'std 13',y1+'-05-31',_stdList('evac',function(r){return r.data.place===pl[0]&&_stdRecYear(r)===yr;}).length>0,function(){currentTab='standardy';_stdOpenForm('evac',{place:pl[0]});},'zalecane raz w roku');});
     add('Roczny raport z realizacji standardów','Obszar IV',y1+'-08-31',!!((S.stdAudit||{})['_rap_'+yr]||{}).done,go('report'),'wnioski i kierunki na kolejny rok');
     add('Anonimowa ankieta personelu','std 12',y1+'-06-30',_stdPubStaff(yr).length>0&&!(_stdStaffSt||{}).open,go('staffsv'),'raz w roku');
     _stdList('newemp',function(r){return r.data.ocena==='w trakcie'&&r.data.endDate;}).forEach(function(r){add('Ocena końcowa nowej opiekunki – '+(r.data.name||''),'std 12.2',r.data.endDate,false,function(){currentTab='standardy';stdView='view';stdViewRec=r.id;render();},_stdStartDone(r)+'/'+STD_START.length+' kroków listy startowej');});
@@ -3628,6 +3662,44 @@ function _stdPlanMonths(yr){yr=yr||_stdYear();var y0=+yr.slice(0,4),out=[],d=new
 function _stdPlanChk(g,m){return ((S.stdCfg||{}).planChk||{})[g+'|'+m]||null;}
 function _stdPlanSet(g,m,on){var c=Object.assign({},S.stdCfg||{}),pc=Object.assign({},c.planChk||{});if(on)pc[g+'|'+m]=today();else delete pc[g+'|'+m];c.planChk=pc;setState({stdCfg:c});
   logChange((on?'Plan zajęć sprawdzony: ':'Odznaczono plan zajęć: ')+g+', '+_stdMonthPL(m));showToast(on?'Zaznaczono: plan sprawdzony ✓':'Odznaczono');}
+
+// ── informacja dla rodzica z obserwacji ──
+var STD_HOME_TIPS={'ROZWÓJ FIZYCZNY':'Codzienne spacery, wchodzenie na niskie przeszkody, zabawy z piłką i tańce przy muzyce.','ROZWÓJ UMYSŁOWY':'Wspólne oglądanie książeczek, nazywanie przedmiotów wokół, proste układanki i sortowanie (np. klocków według kolorów).','SAMOOBSŁUGA':'Czas na samodzielne jedzenie łyżką, picie z kubka, zdejmowanie butów i mycie rąk – z cierpliwością i pochwałą za każdą próbę.','SPRAWNOŚĆ MANUALNA':'Zabawy ciastoliną, przelewanie i przesypywanie, wkładanie i wyjmowanie, rysowanie grubymi kredkami, darcie papieru.','MOWA':'Dużo rozmów, czytanie na głos, rymowanki i piosenki z pokazywaniem; powtarzanie i rozwijanie słów dziecka.','ROZWÓJ SPOŁECZNO-EMOCJONALNY':'Zabawy z innymi dziećmi, nazywanie emocji („widzę, że jesteś zły”), stałe rytuały dnia, przytulanie i docenianie starań.'};
+function _stdCap(t){t=String(t||'');return t.charAt(0).toUpperCase()+t.slice(1);}
+function _stdParInfoFromObs(child,o){
+  var ag=OBS_DATA[o.ageGroup],sc=o.scores||{},hi=[],lo=[],secs={};
+  if(ag)ag.sections.forEach(function(sec,si){sec.items.forEach(function(it,ii){var v=sc[si+'_'+ii];if(v==='Wysoki')hi.push(it);else if(v==='Niski'||v==='Brak cechy'){lo.push(it);secs[sec.name]=1;}});});
+  var tips=Object.keys(secs).map(function(k){return STD_HOME_TIPS[k];}).filter(Boolean);
+  if(!tips.length)tips=['Wspólne czytanie, rozmowy i zabawy ruchowe na świeżym powietrzu – to najlepsze wsparcie rozwoju na każdym etapie.'];
+  var pre={child:child.id,group:child.group,date:today(),obs:o.id,
+    mocne:hi.length?hi.slice(0,8).map(function(x){return '• '+_stdCap(x);}).join('\n'):'',
+    praca:lo.length?lo.slice(0,6).map(function(x){return '• '+_stdCap(x);}).join('\n'):'Dziecko rozwija się harmonijnie – wspieramy dalsze postępy we wszystkich obszarach.',
+    dom:tips.map(function(x){return '• '+x;}).join('\n')};
+  childViewId=null;stdRet=child.id;stdRetTab='obs';_stdOpenForm('par_info',pre);
+  showToast('💌 Wypełniono z obserwacji z '+_fmtDatePL(o.date)+' – możesz poprawić tekst');
+}
+// ── rejestr wypadków (z protokołów w kartach dzieci) ──
+function _stdAccList(yr){var out=[];var all=(S.children||[]).concat(S.childrenArchive||[]);
+  Object.keys(S.accidents||{}).forEach(function(cid){var ch=all.find(function(c){return c.id===cid;});(S.accidents[cid]||[]).forEach(function(a){if(!yr||_stdYear(a.date)===yr)out.push({a:a,ch:ch||{id:cid,name:'(dziecko)',group:''}});});});
+  return out.sort(function(x,y){return String(y.a.date).localeCompare(String(x.a.date));});}
+function _stdAccHtml(yr){var l=_stdAccList(yr);
+  var h='<h1>Rejestr wypadków dzieci</h1><h2>Standard 13 · rok szkolny '+_esc(yr)+' · wydruk '+_fmtDatePL(today())+'</h2>';
+  if(!l.length)return h+'<p><i>Brak wypadków w tym okresie.</i></p>';
+  h+='<table><thead><tr><th>Lp.</th><th>Data</th><th>Dziecko / grupa</th><th>Uraz i miejsce</th><th>Pomoc</th><th>Powiadomienie rodzica</th><th>Środki zapobiegawcze</th></tr></thead><tbody>';
+  l.slice().reverse().forEach(function(x,i){var a=x.a;h+='<tr><td>'+(i+1)+'</td><td style="font-size:9pt">'+_fmtDatePL(a.date)+' '+_esc(a.time||'')+'</td><td style="font-size:9pt">'+_esc(x.ch.name)+'<br>'+_esc(x.ch.group||'')+'</td><td style="font-size:9pt">'+_esc(a.injuryType||'')+(a.place?'<br>'+_esc(a.place):'')+'</td><td style="font-size:9pt">'+_esc(a.firstAid||'')+'</td><td style="font-size:9pt">'+_esc(a.parentInfo||'—')+'</td><td style="font-size:9pt">'+_esc(a.preventiveMeasures||'')+'</td></tr>';});
+  return h+'</tbody></table>';}
+function _stdRenderAcc(main){
+  var back=el('button',{class:'back-btn'},'← Rejestry');back.onclick=function(){_stdGo('regs');};main.appendChild(back);
+  var yr=stdYearF&&stdYearF!=='all'?stdYearF:_stdYear(),l=_stdAccList(yr);
+  main.appendChild(el('div',{class:'section-title'},'🚨 Rejestr wypadków dzieci'));
+  main.appendChild(el('div',{class:'muted',style:'margin:-6px 0 12px'},'Zbiera się sam z protokołów powypadkowych w kartach dzieci (Karta dziecka → Wypadki). Rok szkolny '+yr+'.'));
+  var c=el('div',{class:'card'});
+  if(!l.length)c.appendChild(el('div',{class:'empty',style:'padding:14px'},'<div class="empty-icon">✅</div><div>Brak wypadków w tym roku</div>'));
+  l.forEach(function(x){var r=el('div',{class:'doc-row'});r.innerHTML='<span class="doc-ic">🚨</span><div class="doc-info"><b>'+_esc(x.ch.name)+' · '+_fmtDatePL(x.a.date)+' '+_esc(x.a.time||'')+'</b><small>'+_esc(x.a.injuryType||'')+(x.a.parentInfo?' · rodzic powiadomiony':' · ⚠️ brak wpisu o powiadomieniu rodzica')+'</small></div>';
+    var bs=el('div',{class:'doc-btns'});bs.appendChild(btn('👁️ Otwórz','btn-o btn-sm',function(){currentTab='children';childViewId=x.ch.id;childTab='accident';render();window.scrollTo(0,0);}));bs.appendChild(btn('🖨️','btn-pr btn-sm',function(){printAccident(x.ch,x.a);}));r.appendChild(bs);c.appendChild(r);});
+  main.appendChild(c);
+  main.appendChild(btn('🖨️ Drukuj rejestr jako tabelę','btn-pr full',function(){printDoc('Rejestr wypadków',_stdAccHtml(yr));}));
+}
 
 // ── STAFF ─────────────────────────────────────────────────────────────────────
 var staffEmpId=null, staffFormOpen=false;

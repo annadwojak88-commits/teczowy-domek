@@ -471,7 +471,7 @@ body.has-nav button.req-all,body.has-nav .btn-row:has(.req-all){bottom:86px}
 .std-link-box{margin-top:10px;background:#F7F8FC;border-radius:12px;padding:10px 12px}.std-link-box code{font-size:12.5px;word-break:break-all;color:#3D4A6B}
 .std-done{opacity:.7}
 .std-sv{padding:10px 0;border-bottom:1px solid #F1F3F8;font-size:14px}.std-sv small{display:block;color:var(--lt);font-size:12px;margin-top:4px;line-height:1.4}
-.std-svbar{display:flex;height:12px;border-radius:99px;overflow:hidden;background:#EEF1F7;margin-top:6px}.std-svbar i{display:block;height:100%}.std-svbar .c0{background:#52C97B}.std-svbar .c1{background:#A8DDB5}.std-svbar .c2{background:#F4C76E}.std-svbar .c3{background:#E8526A}
+.std-svbar{display:flex;height:12px;border-radius:99px;overflow:hidden;background:#EEF1F7;margin-top:6px}.std-svbar i{display:block;height:100%}.std-svbar .c0{background:#52C97B}.std-svbar .c1{background:#A8DDB5}.std-svbar .c2{background:#F4C76E}.std-svbar .c3{background:#F0956B}.std-svbar .c4{background:#E8526A}
 .obs-crit-tg{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:#4C5672;background:#FFF8E6;border-radius:12px;padding:9px 12px;margin:10px 0 4px;cursor:pointer}.obs-crit-tg input{width:18px;height:18px;accent-color:var(--p)}
 .obs-crit{display:none;margin-top:8px;background:#FBF9F4;border-radius:12px;padding:8px 10px;font-size:12.5px;line-height:1.4}
 .obs-item.crit-open .obs-crit,.crit-all .obs-crit{display:block}
@@ -2498,7 +2498,8 @@ var STD_STAFF_TR=['Rozwój dziecka do lat 3 i obserwacja','Adaptacja dziecka i w
 var STD_STAFF_TX=[['lubie','Co najbardziej lubisz w pracy u nas?'],['zmien','Co warto zmienić albo poprawić?'],['uwagi','Inne uwagi i pomysły']];
 var STD_AD_AREAS=[['rozst','Rozstanie / wsparcie opiekuna'],['kontakt','Kontakt z innymi dziećmi'],['aktyw','Aktywność w sali'],['rutyna','Udział w rutynie'],['opiekun','Interakcje z opiekunem wiodącym'],['jedz','Jedzenie'],['piel','Pielęgnacja / sen'],['kadra','Interakcje z pozostałą kadrą']];
 var STD_AD_PRE=['Przygotowanie przestrzeni (ograniczona liczba osób i bodźców, strefa wyciszenia)','Zebranie informacji o przyzwyczajeniach i potrzebach dziecka','Ustalenie stałego sposobu pożegnania rodzica z dzieckiem','Zaplanowanie obecności rodzica na sali (zadania, rola rodzica i opiekuna)','Zadbanie o obiekt znaczący (kocyk, miś) / książeczkę','Rodzice rozmawiają z dzieckiem o żłobku pozytywnie i konkretnie','Czytanie książeczki o żłobku / pokazywanie zdjęć żłobka i opiekunki','Przejście drogi do żłobka, pokazanie budynku i ogrodu','Wprowadzenie w domu rytmu dnia żłobka (pobudka, posiłki, drzemka)','Ćwiczenie krótkich rozstań z dzieckiem'];
-var STD_SURVEY=[['Jak ogólnie ocenia Pan/Pani jakość usług świadczonych przez nasz żłobek?',['bardzo dobrze','dobrze','źle','bardzo źle']],['Jak ocenia Pan/Pani atmosferę w żłobku i relacje rodziców z personelem?',['bardzo dobrze','dobrze','źle','bardzo źle']],['Jak ocenia Pan/Pani profesjonalizm personelu żłobka?',['bardzo wysoko','wysoko','nisko','bardzo nisko']],['Czy personel jest przyjazny i otwarty w komunikacji z rodzicami?',['zawsze','często','czasami','rzadko','nigdy']],['Jak ocenia Pan/Pani warunki (czystość, wyposażenie, bezpieczeństwo)?',['bardzo dobrze','dobrze','źle','bardzo źle']],['Czy jest Pan/Pani zadowolony/a z posiłków?',['tak, zawsze','często','czasami','rzadko','nigdy']],['Jak ocenia Pan/Pani jakość zajęć edukacyjnych i rozwojowych?',['bardzo wysoko','wysoko','nisko','bardzo nisko']],['Czy zauważył/a Pan/Pani postępy w rozwoju dziecka?',['znaczące postępy','pewne postępy','niewiele postępów','brak postępów']],['Czy informacje przekazywane przez żłobek są jasne i zrozumiałe?',['zawsze','często','czasami','rzadko','nigdy']],['Jak ocenia Pan/Pani dostępność i chęć komunikacji ze strony dyrekcji?',['bardzo dobrze','dobrze','źle','bardzo źle']]];
+var STD_SURVEY=[["Jak ogólnie ocenia Pan/Pani jakość usług świadczonych przez nasz żłobek?", ["5", "4", "3", "2", "1"]], ["Jak ocenia Pan/Pani profesjonalizm personelu żłobka?", ["5", "4", "3", "2", "1"]], ["Czy personel jest przyjazny i otwarty w komunikacji z Rodzicami?", ["5", "4", "3", "2", "1"]], ["Jak ocenia Pan/Pani warunki przestrzenne (czystość, wyposażenie, bezpieczeństwo) w żłobku?", ["5", "4", "3", "2", "1"]], ["Czy jest Pan/Pani zadowolony/a z oferowanych posiłków?", ["5", "4", "3", "2", "1"]], ["Jak ocenia Pan/Pani jakość zajęć edukacyjnych i rozwojowych?", ["5", "4", "3", "2", "1"]], ["Czy zauważył/a Pan/Pani postępy w rozwoju swojego dziecka od momentu rozpoczęcia uczęszczania do żłobka?", ["5", "4", "3", "2", "1"]], ["Czy informacje przekazywane przez placówkę są jasne i zrozumiałe?", ["5", "4", "3", "2", "1"]], ["Jak ocenia Pan/Pani dostępność i chęć komunikacji ze strony dyrekcji?", ["5", "4", "3", "2", "1"]]];
+var STD_SURVEY_TX=[["atuty","Jakie Państwa zdaniem atuty posiada Żłobek?"],["poprawic","Co moglibyśmy poprawić w świadczonych przez nas usługach?"],["wspolpraca","Czy i w jaki sposób mogliby Państwo zaangażować się we współpracę ze Żłobkiem, wykorzystując swoje zainteresowania, umiejętności, zawód itp.?"],["nowe","Co Żłobek mógłby wprowadzić nowego do swojej pracy?"]];
 function _stdF(kind){
   var opiek=function(){return _stdEmps().map(function(u){return [u.id,userSig(u)];});};
   var allU=function(){return (S.users||[]).filter(function(u){return u.role==='admin'||_stdIn(u.id);}).map(function(u){return [u.id,userSig(u)+(u.role==='admin'?' (dyrektor)':'')];});};
@@ -3337,7 +3338,7 @@ function _stdChildRow(r,child){
 // ── od rodziców: formularz online (skargi, wnioski) i ankieta ──
 var STD_PUB_URL='https://teczowy-domek.com.pl/zgloszenia/';
 function _stdPubMsgs(){return _stdPub.filter(function(x){return x.kind==='pub_msg';}).sort(function(a,b){return String(b.ts).localeCompare(String(a.ts));});}
-function _stdPubSurveys(yr){return _stdPub.filter(function(x){return x.kind==='pub_survey'&&(!yr||x.year===yr);});}
+function _stdPubSurveys(yr){return _stdPub.filter(function(x){return x.kind==='pub_survey'&&(x.data||{}).v===2&&(!yr||x.year===yr);});}
 function _stdPubCard(main){
   var nw=_stdPubMsgs().filter(function(x){return !x.handled;}).length,yr=_stdYear(),sv=_stdPubSurveys(yr).length;
   var c=el('div',{class:'card'});c.appendChild(el('div',{class:'card-h'},'📥 Od rodziców (formularz online)'));
@@ -3371,7 +3372,7 @@ function _stdRenderInbox(main){
 }
 function _stdSurveyStats(list){
   return STD_SURVEY.map(function(q,qi){var cnt=q[1].map(function(){return 0;}),n=0;list.forEach(function(x){var a=(x.data||{}).a||{};var v=a[qi];var i=q[1].indexOf(v);if(i>=0){cnt[i]++;n++;}});
-    var good=cnt[0]+(cnt[1]||0);return {q:q[0],o:q[1],cnt:cnt,n:n,pct:n?Math.round(good/n*100):null};});
+    var good=cnt[0]+(cnt[1]||0),sum=0;q[1].forEach(function(o,i){sum+=(+o)*cnt[i];});return {q:q[0],o:q[1],cnt:cnt,n:n,pct:n?Math.round(good/n*100):null,avg:n?Math.round(sum/n*10)/10:null};});
 }
 function _stdRenderSurvey(main){
   var back=el('button',{class:'back-btn'},'← Pulpit');back.onclick=function(){_stdGo('home');};main.appendChild(back);
@@ -3385,15 +3386,16 @@ function _stdRenderSurvey(main){
   var rc=el('div',{class:'card'});rc.appendChild(el('div',{class:'card-h'},'Wyniki ('+list.length+' '+(list.length===1?'odpowiedź':'odpowiedzi')+')'));
   if(!list.length)rc.appendChild(el('div',{class:'muted'},'Jeszcze nikt nie odpowiedział.'));
   else st.forEach(function(x){var d=el('div',{class:'std-sv'});var h='<b>'+_esc(x.q)+'</b>';
-    h+='<div class="std-svbar">'+x.cnt.map(function(n,i){var w=x.n?Math.round(n/x.n*100):0;return w?'<i class="c'+Math.min(i,3)+'" style="width:'+w+'%" title="'+_esc(x.o[i])+'"></i>':'';}).join('')+'</div>';
-    h+='<small>'+x.o.map(function(o,i){return _esc(o)+': '+x.cnt[i];}).join(' · ')+(x.pct!==null?' — <b>'+x.pct+'% pozytywnie</b>':'')+'</small>';d.innerHTML=h;rc.appendChild(d);});
-  var com=list.map(function(x){return (x.data||{}).uwagi;}).filter(Boolean);
-  if(com.length){rc.appendChild(el('div',{class:'card-h',style:'margin-top:12px'},'💬 Uwagi rodziców ('+com.length+')'));com.forEach(function(t){rc.appendChild(el('div',{class:'std-hint',style:'white-space:pre-wrap'},_esc(t)));});}
+    h+='<div class="std-svbar">'+x.cnt.map(function(n,i){var w=x.n?Math.round(n/x.n*100):0;return w?'<i class="c'+Math.min(i,4)+'" style="width:'+w+'%" title="ocena '+_esc(x.o[i])+'"></i>':'';}).join('')+'</div>';
+    h+='<small>'+x.o.map(function(o,i){return 'ocena '+_esc(o)+': '+x.cnt[i];}).join(' · ')+(x.avg!==null?' — średnio <b>'+String(x.avg).replace('.',',')+' / 5</b> · '+x.pct+'% ocen 4–5':'')+'</small>';d.innerHTML=h;rc.appendChild(d);});
+  var com=[];STD_SURVEY_TX.forEach(function(t){var a=list.map(function(x){return (x.data||{})[t[0]];}).filter(Boolean);com=com.concat(a);
+    if(a.length){rc.appendChild(el('div',{class:'card-h',style:'margin-top:12px'},'💬 '+_esc(t[1])+' ('+a.length+')'));a.forEach(function(x){rc.appendChild(el('div',{class:'std-hint',style:'white-space:pre-wrap'},_esc(x)));});}});
+  var since=list.map(function(x){return (x.data||{}).odkiedy;}).filter(Boolean);if(since.length)rc.appendChild(el('div',{class:'std-h',style:'margin-top:8px'},'Od kiedy korzystają z usług: '+_esc(since.join(' · '))));
   main.appendChild(rc);
   if(list.length)main.appendChild(btn('📝 Przenieś wyniki do rejestru ankiet','btn-g full',function(){
-    var best=st.filter(function(x){return x.pct!==null;}).sort(function(a,b){return b.pct-a.pct;});
-    var top=best.slice(0,3).map(function(x){return x.q.replace(/^Jak ocenia Pan\/Pani |^Czy /,'').replace(/\?$/,'')+' ('+x.pct+'%)';}).join('; ');
-    var low=best.slice(-3).reverse().map(function(x){return x.q.replace(/^Jak ocenia Pan\/Pani |^Czy /,'').replace(/\?$/,'')+' ('+x.pct+'%)';}).join('; ');
+    var best=st.filter(function(x){return x.avg!==null;}).sort(function(a,b){return b.avg-a.avg;});
+    var top=best.slice(0,3).map(function(x){return x.q.replace(/^Jak ocenia Pan\/Pani |^Czy /,'').replace(/\?$/,'')+' ('+String(x.avg).replace('.',',')+'/5)';}).join('; ');
+    var low=best.slice(-3).reverse().map(function(x){return x.q.replace(/^Jak ocenia Pan\/Pani |^Czy /,'').replace(/\?$/,'')+' ('+String(x.avg).replace('.',',')+'/5)';}).join('; ');
     _stdOpenForm('survey',{year:yr,date:today(),back:String(list.length),mocne:'Najwyżej oceniane: '+top+'.',wnioski:'Ankieta online, '+list.length+' odpowiedzi. Najniżej oceniane: '+low+'.'+(com.length?' Uwagi rodziców: '+com.length+'.':'')});}));
 }
 
@@ -3594,7 +3596,7 @@ function _stdReportHtml(yr){
   R.groups.forEach(function(g){h+='<tr><td>'+_esc(g.g)+'</td><td>'+g.zeb+'</td><td>'+g.zeb14+'</td><td>'+g.ind+'</td></tr>';});
   h+='</tbody></table><p>Skargi, wnioski i uwagi: <b>'+R.compl.n+'</b> (skargi '+(R.compl.skarga||0)+', wnioski '+(R.compl.wniosek||0)+', uwagi '+(R.compl.uwaga||0)+') · odpowiedź w terminie 14 dni roboczych: <b>'+R.compl.inTime+' z '+R.compl.odp+'</b>'+(R.compl.open?' · bez odpowiedzi: '+R.compl.open:'')+'</p>';
   if(R.psv.length){var st=_stdSurveyStats(R.psv).filter(function(x){return x.pct!==null;}),av=st.length?Math.round(st.reduce(function(s,x){return s+x.pct;},0)/st.length):0;
-    h+='<p>Ankieta satysfakcji rodziców: <b>'+R.psv.length+' odpowiedzi</b>, średnio <b>'+av+'%</b> ocen pozytywnych.</p><table><thead><tr><th>Pytanie</th><th style="width:70px">pozytywnie</th></tr></thead><tbody>'+st.map(function(x){return '<tr><td>'+_esc(x.q)+'</td><td style="text-align:center">'+x.pct+'%</td></tr>';}).join('')+'</tbody></table>';}
+    h+='<p>Ankieta satysfakcji rodziców: <b>'+R.psv.length+' odpowiedzi</b>, średnio <b>'+av+'%</b> ocen 4–5.</p><table><thead><tr><th>Pytanie</th><th style="width:70px">średnia (1–5)</th><th style="width:70px">oceny 4–5</th></tr></thead><tbody>'+st.map(function(x){return '<tr><td>'+_esc(x.q)+'</td><td style="text-align:center">'+String(x.avg).replace('.',',')+'</td><td style="text-align:center">'+x.pct+'%</td></tr>';}).join('')+'</tbody></table>';}
   else if(R.psvReg)h+='<p>Ankieta satysfakcji rodziców: zwrot '+(R.psvReg.data.back||0)+' z '+(R.psvReg.data.sent||0)+'.</p>';
   else h+='<p>Ankieta satysfakcji rodziców: <b>nie przeprowadzono</b>.</p>';
   if(R.psvReg&&R.psvReg.data.dzialania)h+='<div class="fl">Działania podjęte na podstawie ankiety (std 16.6)</div><div class="fta">'+_esc(R.psvReg.data.dzialania).replace(/\n/g,'<br>')+'</div>';

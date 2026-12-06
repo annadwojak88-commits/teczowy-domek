@@ -1443,7 +1443,8 @@ function render(){
   app.appendChild(renderTopbar());
   const main=el('div',{class:'main'});
   if(childViewId){
-    const child=S.children.find(function(c){return c.id===childViewId;})||(S.childrenArchive||[]).find(function(c){return c.id===childViewId;});
+    var child=S.children.find(function(c){return c.id===childViewId;})||(S.childrenArchive||[]).find(function(c){return c.id===childViewId;});
+    if(child&&!isAdmin()&&child.group!==S.currentUser.group)child=null;
     if(child)renderChildView(main,child);
     else {childViewId=null;renderMainTab(main);}
   } else {
@@ -2552,7 +2553,16 @@ function _stdMigrate(){
   Promise.all(mv.map(function(k){return _rpc('td_priv_save',{p_token:_session.token,p_rec:m[k]}).then(function(){_stdPriv[k]=m[k];});})).then(function(){
     var n=Object.assign({},S.stdDocs||{});mv.forEach(function(k){delete n[k];});setState({stdDocs:n});softRender();}).catch(function(){});
 }
-function _stdAll(){var m=S.stdDocs||{};return Object.keys(m).map(function(k){return m[k];}).filter(function(r){return r&&!STD_PRIV[r.kind];}).concat(Object.keys(_stdPriv).map(function(k){return _stdPriv[k];}));}
+function _stdAll(){var m=S.stdDocs||{};var l=Object.keys(m).map(function(k){return m[k];}).filter(function(r){return r&&!STD_PRIV[r.kind];}).concat(Object.keys(_stdPriv).map(function(k){return _stdPriv[k];}));
+  if(!S.currentUser||isAdmin())return l;return l.filter(_stdMine);}
+function _stdMine(r){var me=S.currentUser,g=me.group,d=r.data||{};
+  if(d.group&&d.group!==g)return false;
+  if(d.child){var c=(S.children||[]).concat(S.childrenArchive||[]).find(function(x){return x.id===d.child;});if(c&&c.group!==g)return false;}
+  if(r.kind==='obs_z'||r.kind==='train')return (d.emp||r.emp)===me.id;
+  if(r.kind.indexOf('sa_')===0)return r.emp===me.id;
+  if(r.kind==='newemp')return d.uid===me.id;
+  if(STD_K[r.kind]&&STD_K[r.kind].who==='dir'&&r.kind!=='team')return false;
+  return true;}
 function _stdList(kind,fn){return _stdAll().filter(function(r){return r.kind===kind&&(!fn||fn(r));}).sort(function(a,b){return String(b.data.date||b.data.start||b.data.month||b.ts||'').localeCompare(String(a.data.date||a.data.start||a.data.month||a.ts||''));});}
 function _stdRecYear(r){var d=r.data||{};return d.year||_stdYear(d.date||d.start||(d.month?d.month+'-01':'')||String(r.ts||'').slice(0,10));}
 function _stdExcl(){var c=S.stdCfg||{};return c.excl||['oblk72t8','ohd1xyjx'];}
@@ -4474,7 +4484,7 @@ function myObsDrafts(){
   var out=[];
   try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('td_obs_draft_')===0){
     var rest=k.slice(13);var child=(S.children||[]).find(function(c){return rest===c.id||rest.indexOf(c.id+'_')===0;});
-    if(child&&rest===child.id){var d=getObsDraft(child.id);if(d)out.push({child:child,ts:d.ts});}
+    if(child&&rest===child.id&&(isAdmin()||child.group===S.currentUser.group)){var d=getObsDraft(child.id);if(d)out.push({child:child,ts:d.ts});}
   }}}catch(e){}
   return out;
 }
@@ -6277,7 +6287,7 @@ function renderOccupancy(main){
   table.appendChild(tbody);tc.appendChild(table);main.appendChild(tc);
   var dc=el('div',{class:'card'});
   dc.appendChild(el('div',{style:'font-weight:800;font-size:14px;margin-bottom:14px'},'👶 Dzieci w bieżącym miesiącu ('+MONTHS[curMonth-1]+')'));
-  ['Grupa 1','Grupa 2'].forEach(function(grp){
+  ['Grupa 1','Grupa 2'].filter(function(grp){return isAdmin()||grp===S.currentUser.group;}).forEach(function(grp){
     var gcap=(S.capacity&&S.capacity[grp])||(grp==='Grupa 1'?26:17);
     var gkids=S.children.filter(function(c){return c.group===grp&&isActive(c,curYear,curMonth);}).slice().sort(function(a,b){return a.name.localeCompare(b.name,'pl');});
     var gfree=Math.max(0,gcap-gkids.length);
@@ -6305,7 +6315,7 @@ function renderTerminy(main){
   var now=new Date();
   var TYPES=[{key:'obs',label:'Obserwacje dzieci'},{key:'selfEval',label:'Samoocena pracownika'},{key:'criteria',label:'Ocena kryteriów'},{key:'diagnosis',label:'Diagnoza obszarów'}];
   var allDl=[];
-  TYPES.forEach(function(t){dlList(t.key).forEach(function(dl){allDl.push(Object.assign({},dl,{typeLbl:t.label}));});});
+  TYPES.forEach(function(t){dlList(t.key).forEach(function(dl){if(!isAdmin()&&dl.groupTarget&&dl.groupTarget!=='all'&&dl.groupTarget!==S.currentUser.group)return;allDl.push(Object.assign({},dl,{typeLbl:t.label}));});});
   try{_stdDeadlines().forEach(function(dl){allDl.push(dl);});}catch(e){console.warn('std terminy',e);}
   main.appendChild(el('div',{class:'muted',style:'margin:-6px 0 12px'},'Terminy formularzy oraz wszystkie terminy wymagane przez standardy opieki (oznaczone „Standardy”). Kliknij termin, żeby przejść do formularza.'));
   if(!allDl.length){

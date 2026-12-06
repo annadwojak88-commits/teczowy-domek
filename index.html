@@ -2463,7 +2463,7 @@ function _stdF(kind){
    par_grp:[{k:'group',t:'sel',l:'Grupa',o:grp},{k:'date',t:'date',l:'Data zebrania'},{k:'notified',t:'date',l:'Kiedy powiadomiono rodziców?',h:'Wymóg: min. 14 dni przed spotkaniem.',chk14:'date'},{k:'kanal',t:'sel',l:'Jak powiadomiono?',o:[['aplikacja','aplikacja / komunikator'],['e-mail','e-mail'],['tablica','tablica ogłoszeń'],['osobiście','osobiście']]},{k:'temat',t:'ta',l:'Tematyka spotkania'},{k:'obecni',t:'num',l:'Liczba obecnych rodziców'},{k:'ustalenia',t:'ta',l:'Ustalenia i uwagi rodziców',opt:1}],
    par_ind:[{k:'group',t:'sel',l:'Grupa',o:grp},{k:'child',t:'child',l:'Dziecko'},{k:'date',t:'date',l:'Data rozmowy'},{k:'rodzaj',t:'sel',l:'Rodzaj rozmowy',o:[['planowana','planowana (np. o rozwoju dziecka)'],['doraźna','doraźna – na prośbę rodzica / pilna']]},{k:'notified',t:'date',l:'Kiedy powiadomiono rodzica?',h:'Przy rozmowach planowanych – min. 14 dni wcześniej.',chk14:'date',only:['rodzaj','planowana']},{k:'tematy',t:'ta',l:'Główne tematy rozmowy'},{k:'ustalenia',t:'ta',l:'Ustalenia',opt:1}],
    team:[{k:'date',t:'date',l:'Data spotkania'},{k:'temat',t:'tx',l:'Temat spotkania'},{k:'ucz',t:'users',l:'Uczestnicy',o:allU},{k:'ustalenia',t:'ta',l:'Ustalenia i zadania (kto, do kiedy)'}],
-   obs_z:[{k:'emp',t:'sel',l:'Obserwowana opiekunka',o:opiek},{k:'date',t:'date',l:'Data obserwacji'},{k:'obszar',t:'sel',l:'Obszar obserwacji',o:[['Realizacja Planu OWE','realizacja Planu OWE'],['Relacje z dziećmi','relacje z dziećmi'],['Czynności higieniczne','czynności higieniczne'],['Posiłki','posiłki'],['Adaptacja','adaptacja'],['Aranżacja przestrzeni','aranżacja przestrzeni'],['Inne','inne']]},{k:'opis',t:'ta',l:'Co obserwowałam (krótko)'},{k:'mocne',t:'ta',l:'Mocne strony'},{k:'rozwoj',t:'ta',l:'Obszary do rozwoju / zalecenia'},{k:'fbdate',t:'date',l:'Data przekazania informacji zwrotnej'}],
+   obs_z:[{k:'emp',t:'sel',l:'Obserwowana opiekunka',o:opiek},{k:'date',t:'date',l:'Data obserwacji'},{k:'obszar',t:'checks',l:'Obszary obserwacji (możesz zaznaczyć kilka albo wszystkie)',o:[['Realizacja Planu OWE','realizacja Planu OWE'],['Relacje z dziećmi','relacje z dziećmi'],['Czynności higieniczne','czynności higieniczne'],['Posiłki','posiłki'],['Adaptacja','adaptacja'],['Aranżacja przestrzeni','aranżacja przestrzeni'],['Inne','inne']]},{k:'opis',t:'ta',l:'Co obserwowałam (krótko)'},{k:'mocne',t:'ta',l:'Mocne strony'},{k:'rozwoj',t:'ta',l:'Obszary do rozwoju / zalecenia'},{k:'fbdate',t:'date',l:'Data przekazania informacji zwrotnej'}],
    newemp:[{k:'name',t:'tx',l:'Imię i nazwisko nowego pracownika'},{k:'stan',t:'tx',l:'Stanowisko',ph:'np. opiekunka'},{k:'date',t:'date',l:'Data zatrudnienia'},{k:'mentor',t:'sel',l:'Opiekun / mentor',o:allU},{k:'uid',t:'sel',l:'Konto w aplikacji (wtedy opiekunka widzi swoją listę)',o:function(){return (S.users||[]).filter(function(u){return u.role!=='admin';}).map(function(u){return [u.id,userSig(u)];});},opt:1},{k:'steps',t:'steps',l:'Lista startowa – odhaczaj kolejne kroki',src:STD_START,opt:1},{k:'docs',t:'checks',legacy:1,opt:1,l:'Przekazane dokumenty (zaznacz)',o:[['statut','Statut'],['regulamin','Regulamin'],['ksiega','Księga Standardów'],['kodeks','Kodeks Etyczny (podpisany)'],['polityka','Polityka Ochrony Dzieci'],['profilaktyka','Procedura Profilaktyki Zdrowia'],['rodo','Polityka RODO + monitoring'],['planowe','Plan OWE i Plan Dnia'],['bhp','Szkolenie BHP / ppoż.']]},{k:'plan',t:'ta',l:'Plan wdrożenia (najważniejsze kroki)',opt:1},{k:'endDate',t:'date',l:'Koniec okresu adaptacyjnego',opt:1},{k:'ocena',t:'sel',l:'Ocena końcowa',o:[['w trakcie','w trakcie wdrażania'],['pozytywna','pozytywna'],['przedłużenie','przedłużenie okresu adaptacyjnego']]},{k:'uwagi',t:'ta',l:'Uwagi do oceny',opt:1}],
    survey:[{k:'year',t:'sel',l:'Rok szkolny',o:yrs},{k:'date',t:'date',l:'Data podsumowania'},{k:'sent',t:'num',l:'Liczba rozesłanych ankiet'},{k:'back',t:'num',l:'Liczba zwróconych ankiet'},{k:'mocne',t:'ta',l:'Co rodzice oceniają najlepiej (atmosfera, relacje z personelem)?'},{k:'wnioski',t:'ta',l:'Kluczowe wnioski / uwagi rodziców'},{k:'dzialania',t:'ta',l:'Działania podjęte w odpowiedzi (std 16.6)'}],
    complaint:[{k:'date',t:'date',l:'Data zgłoszenia'},{k:'rodzaj',t:'sel',l:'Rodzaj',o:[['skarga','skarga'],['wniosek','wniosek'],['uwaga','uwaga']]},{k:'forma',t:'sel',l:'Forma zgłoszenia',o:[['ustna','ustna'],['pisemna','pisemna'],['mailowa','mailowa'],['aplikacja','aplikacja / komunikator']]},{k:'kto',t:'tx',l:'Kto zgłasza (np. mama Ali, Grupa 1)',opt:1},{k:'opis',t:'ta',l:'Zwięzły opis sprawy'},{k:'potw',t:'date',l:'Potwierdzenie przyjęcia (data)',opt:1},{k:'rozp',t:'ta',l:'Sposób rozpatrzenia / wyjaśnienia',opt:1},{k:'odp',t:'date',l:'Data udzielenia odpowiedzi',opt:1},{k:'naprawa',t:'ta',l:'Działania naprawcze',opt:1}],
@@ -2741,7 +2741,7 @@ function _stdDocRow(r){
   else if(r.kind==='par_grp')sub=(d.group||'')+' · '+(d.obecni||0)+' rodziców'+(d.notified&&_stdDays(d.notified,d.date)<14?' · ⚠️ powiadomiono za późno':'');
   else if(r.kind==='par_ind'){var ch=(S.children||[]).find(function(c){return c.id===d.child;});sub=(ch?ch.name:'')+' · '+(d.rodzaj||'');}
   else if(r.kind==='team')sub=d.temat||'';
-  else if(r.kind==='obs_z')sub=(userSig(_stdU(d.emp))||'')+' · '+(d.obszar||'')+(r.ack?' · potwierdzone ✓':' · czeka na potwierdzenie');
+  else if(r.kind==='obs_z')sub=(userSig(_stdU(d.emp))||'')+' · '+[].concat(d.obszar||[]).join(', ')+(r.ack?' · potwierdzone ✓':' · czeka na potwierdzenie');
   else if(r.kind==='newemp')sub=(d.name||'')+' · '+_stdStartDone(r)+'/'+STD_START.length+' kroków · '+(d.ocena||'');
   else if(r.kind==='survey')sub=(d.year||'')+' · zwrot '+(d.back||0)+'/'+(d.sent||0);
   else if(r.kind==='complaint'){var due=_stdComplaintDue(r);sub=(d.rodzaj||'')+' · '+(d.odp?'odpowiedź '+_fmtDatePL(d.odp)+(d.odp>due?' (po terminie)':' ✓'):'⏳ odpowiedź do '+_fmtDatePL(due));}
@@ -2857,7 +2857,7 @@ function _stdField(box,fd,d){
     (S.children||[]).filter(function(c){return !d.group||c.group===d.group;}).forEach(function(c){var op=el('option',{value:c.id},_esc(c.name));if(d[fd.k]===c.id)op.selected=true;s2.appendChild(op);});
     s2.onchange=function(){d[fd.k]=s2.value;};g.appendChild(s2);
   } else if(fd.t==='users'||fd.t==='checks'){
-    var arr=d[fd.k]=d[fd.k]||[];var w=el('div',{class:'std-checks no-req'});
+    if(typeof d[fd.k]==='string')d[fd.k]=d[fd.k]?[d[fd.k]]:[];var arr=d[fd.k]=d[fd.k]||[];var w=el('div',{class:'std-checks no-req'});
     var allRow=el('div',{class:'std-row',style:'margin-bottom:4px'});
     var setAll=function(on){arr.length=0;if(on)opts.forEach(function(o){arr.push(o[0]);});Array.prototype.forEach.call(w.querySelectorAll('input[type=checkbox]'),function(x){x.checked=on;});};
     allRow.appendChild(btn(fd.t==='users'?'✔ Zaznacz wszystkich':'✔ Zaznacz wszystkie','btn-o btn-sm',function(){setAll(true);}));
@@ -2953,6 +2953,7 @@ function _stdField(box,fd,d){
 }
 function _stdSubmit(){
   var f=stdForm,d=f.data,K=STD_K[f.kind];
+  if(f.kind==='obs_z'&&!(d.obszar||[]).length){showToast('⚠️ Zaznacz obszar obserwacji');return;}
   if(f.kind==='team'&&!(d.ucz||[]).length){showToast('⚠️ Zaznacz uczestników spotkania');return;}
   if(f.kind==='train'&&!f.id&&isAdmin()){
     var em=(d.emps||[]);if(!em.length){showToast('⚠️ Zaznacz uczestników szkolenia');return;}
@@ -3000,7 +3001,7 @@ function _stdBodyHtml(r){
     if(fd.t==='rows'){h+='<div class="fl">'+_esc(fd.l)+'</div><table><thead><tr><th>Tematyka</th><th style="width:90px">Zrealizowano</th><th>Uwagi</th></tr></thead><tbody>';
       (v||[]).forEach(function(rr){h+='<tr><td>'+_esc(rr.t)+'</td><td><b>'+_esc(rr.s)+'</b></td><td>'+_esc(rr.u||'')+'</td></tr>';});h+='</tbody></table>';return;}
     var txt;
-    if(fd.t==='users'||fd.t==='checks')txt=(v||[]).map(lab).join(', ');
+    if(fd.t==='users'||fd.t==='checks')txt=[].concat(v||[]).map(lab).join(', ');
     else if(fd.t==='child'){var ch=(S.children||[]).find(function(c){return c.id===v;});txt=ch?ch.name:'';}
     else if(fd.t==='date')txt=_fmtDatePL(v);
     else if(fd.t==='month')txt=_stdMonthPL(v);
@@ -3172,7 +3173,7 @@ function _stdRegCols(kind){
    par_grp:[['Data',function(r){return D(r.data.date);}],['Grupa',function(r){return r.data.group;}],['Powiadomiono',function(r){var n=r.data.notified;return n?D(n)+' ('+_stdDays(n,r.data.date)+' dni wcześniej)':'—';}],['Tematyka',function(r){return r.data.temat;}],['Obecnych',function(r){return r.data.obecni;}]],
    par_ind:[['Data',function(r){return D(r.data.date);}],['Dziecko',function(r){return ch(r.data.child);}],['Rodzaj',function(r){return r.data.rodzaj+(r.data.notified?' (powiad. '+D(r.data.notified)+')':'');}],['Tematy',function(r){return r.data.tematy;}],['Opiekun',function(r){return r.bySig;}]],
    team:[['Data',function(r){return D(r.data.date);}],['Temat',function(r){return r.data.temat;}],['Uczestnicy',function(r){return (r.data.ucz||[]).map(U).join(', ');}],['Ustalenia',function(r){return r.data.ustalenia;}]],
-   obs_z:[['Data',function(r){return D(r.data.date);}],['Opiekunka',function(r){return U(r.data.emp);}],['Obszar',function(r){return r.data.obszar;}],['Informacja zwrotna',function(r){return D(r.data.fbdate);}],['Potwierdzenie',function(r){return r.ack?D(r.ack.date):'—';}]],
+   obs_z:[['Data',function(r){return D(r.data.date);}],['Opiekunka',function(r){return U(r.data.emp);}],['Obszar',function(r){return [].concat(r.data.obszar||[]).join(', ');}],['Informacja zwrotna',function(r){return D(r.data.fbdate);}],['Potwierdzenie',function(r){return r.ack?D(r.ack.date):'—';}]],
    newemp:[['Pracownik',function(r){return r.data.name;}],['Zatrudniony',function(r){return D(r.data.date);}],['Mentor',function(r){return U(r.data.mentor);}],['Koniec adaptacji',function(r){return D(r.data.endDate);}],['Ocena',function(r){return r.data.ocena;}]],
    survey:[['Rok',function(r){return r.data.year;}],['Rozesłane / zwrócone',function(r){return (r.data.sent||0)+' / '+(r.data.back||0);}],['Wnioski',function(r){return r.data.wnioski;}],['Działania',function(r){return r.data.dzialania;}]],
    complaint:[['Zgłoszenie',function(r){return D(r.data.date)+' · '+(r.data.forma||'');}],['Rodzaj / opis',function(r){return (r.data.rodzaj||'')+': '+(r.data.opis||'');}],['Rozpatrzenie',function(r){return r.data.rozp;}],['Odpowiedź',function(r){return r.data.odp?D(r.data.odp):'—';}],['W terminie?',function(r){return r.data.odp?(r.data.odp<=_stdComplaintDue(r)?'tak':'nie'):'termin '+D(_stdComplaintDue(r));}]],

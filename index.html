@@ -516,6 +516,19 @@ label.std-step{display:flex}
 .std-dsec-t{flex:1 1 auto;min-width:0}.std-dsec-b{display:flex;flex-wrap:wrap;gap:4px;order:2}
 .std-sb{font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:99px}.std-sb.r{background:#FBDADA;color:#A3263A}.std-sb.a{background:#FFF1CC;color:#8A6100}.std-sb.g{background:#E3F5E8;color:#2E7D4F}
 .std-dsec-card{border:none!important;box-shadow:none!important;margin:0!important;border-top:1px dashed var(--br)!important;border-radius:0!important}
+.std-tour{position:fixed;inset:0;z-index:4000;background:rgba(40,46,70,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.std-tour-box{background:linear-gradient(160deg,#FFFDF8,#F3F6FF);border-radius:22px;max-width:420px;width:100%;padding:24px 20px 18px;box-shadow:0 18px 50px rgba(0,0,0,.2);text-align:center}
+.std-tour-ic{font-size:52px;line-height:1}.std-tour-t{font-weight:900;font-size:19px;color:var(--p);margin:10px 0 8px}.std-tour-x{font-size:14.5px;line-height:1.5;color:#3D4A6B;text-align:left}
+.std-tour-dots{display:flex;gap:6px;justify-content:center;margin:16px 0 12px}.std-tour-dots i{width:8px;height:8px;border-radius:50%;background:#D6DDF0}.std-tour-dots i.on{background:var(--p);width:22px;border-radius:99px}
+.std-tour-btns{display:flex;justify-content:space-between;gap:10px}
+.std-msum{width:100%;border-collapse:separate;border-spacing:0 4px;font-size:13px}.std-msum th{font-size:12px;color:var(--lt);text-align:center}.std-msum td{padding:6px 6px;background:#F7F8FC;text-align:center}.std-msum td:first-child{text-align:left;border-radius:8px 0 0 8px}.std-msum td:last-child{border-radius:0 8px 8px 0}
+.std-msum b.y{color:#2E7D4F}.std-msum b.n{color:#B4493A}
+.std-prog{padding:8px 0 10px;border-bottom:1px dashed var(--br)}.std-prog:last-of-type{border:none}.std-prog-g{font-weight:900;font-size:14.5px;margin-bottom:4px}
+.std-prog-leg{display:flex;gap:14px;font-size:12px;color:var(--lt);margin:4px 0 8px}.std-prog-leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-2px}
+.std-prog .pa,.std-prog-leg .pa{background:#F4C76E}.std-prog .pb,.std-prog-leg .pb{background:#52C97B}
+.std-prog-r{margin:7px 0}.std-prog-l{font-size:13px;font-weight:800;margin-bottom:3px}.std-prog-l b.up{color:#2E7D4F;font-size:12px}.std-prog-l b.dn{color:#B4493A;font-size:12px}
+.std-prog-bar{position:relative;height:14px;background:#EEF1F7;border-radius:7px;margin:3px 0;overflow:hidden}.std-prog-bar i{display:block;height:100%;border-radius:7px}.std-prog-bar span{position:absolute;right:8px;top:0;font-size:11px;font-weight:700;line-height:14px;color:#3D4A6B}
+.std-pl-help{float:right;margin:-2px 0 0 8px;font-family:inherit;font-size:12px;font-weight:800;color:var(--p);background:#fff;border:1.5px solid #D6DDF0;border-radius:99px;padding:5px 10px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -745,6 +758,7 @@ function _applyMerged(remote){
   _setBase(remote);
   var cu=S.currentUser;
   S=Object.assign({},merged,{currentUser:cu});
+  try{_scopeClient();}catch(e){}
   if(typeof applyRemote==='function')applyRemote(S);  // uzupełnia listę użytkowników/dzieci
   if(!_eq(_strip(S),_base)){_pendingSave=true;scheduleSave(800);}
   setTimeout(function(){try{checkSystemNotify();}catch(e){}},400);
@@ -1440,6 +1454,7 @@ function render(){
   _draftBeforeRender();
   app.innerHTML='';
   if(!S.currentUser){renderLogin(app);return;}
+  if(!isAdmin()&&!window._tdScoped){window._tdScoped=true;try{_scopeClient();}catch(e){}setTimeout(function(){try{_stdTour();}catch(e){}},900);}
   app.appendChild(renderTopbar());
   const main=el('div',{class:'main'});
   if(childViewId){
@@ -3574,6 +3589,7 @@ function _stdReportHtml(yr){
   R.emps.forEach(function(e){h+='<tr><td>'+_esc(e.n)+'</td><td>'+e.sa.filter(Boolean).length+' / 3</td><td>'+e.h+' h'+(e.h>=10?' ✓':'')+'</td><td>'+e.obs+(e.obs?' (potw. '+e.obsAck+')':'')+'</td><td>'+e.ack+' / '+STD_ACK.length+'</td></tr>';});
   h+='</tbody></table><p>Spotkania organizacyjne zespołu w roku: <b>'+R.team+'</b> · nowi pracownicy: <b>'+R.newemp.length+'</b>'+(R.newemp.length?' ('+R.newemp.map(function(r){return _esc(r.data.name||'')+' – '+_esc(r.data.ocena||'');}).join(', ')+')':'')+'</p>';
   h+='<h3>3. Dzieci – adaptacja i szczególne potrzeby (std 13.4, 15)</h3><p>Karty adaptacji: <b>'+R.adapt.n+'</b> (zakończone: '+R.adapt.end+', średnio '+R.adapt.days+' dni) · indywidualne programy pobytu: <b>'+R.ipp+'</b></p>';
+  h+='<h3>3b. Postępy dzieci – jesień i wiosna</h3><style>'+STD_PROG_CSS+'</style>'+(S.groups||[]).map(function(g){return '<div style="font-weight:bold;margin-top:6px">'+_esc(g)+'</div>'+_stdProgressHtml(g,yr);}).join('');
   h+='<h3>4. Współpraca z rodzicami (std 3, 16, 17)</h3><table><thead><tr><th>Grupa</th><th>Zebrania</th><th>w tym powiadomienie ≥14 dni</th><th>Rozmowy indywidualne</th></tr></thead><tbody>';
   R.groups.forEach(function(g){h+='<tr><td>'+_esc(g.g)+'</td><td>'+g.zeb+'</td><td>'+g.zeb14+'</td><td>'+g.ind+'</td></tr>';});
   h+='</tbody></table><p>Skargi, wnioski i uwagi: <b>'+R.compl.n+'</b> (skargi '+(R.compl.skarga||0)+', wnioski '+(R.compl.wniosek||0)+', uwagi '+(R.compl.uwaga||0)+') · odpowiedź w terminie 14 dni roboczych: <b>'+R.compl.inTime+' z '+R.compl.odp+'</b>'+(R.compl.open?' · bez odpowiedzi: '+R.compl.open:'')+'</p>';
@@ -3828,11 +3844,12 @@ function _stdPlan(main,emp,opts){
   var hero=el('div',{class:'card std-pl-hero'});
   var nm=String(emp.name||userSig(emp)||'').split(' ')[0];
   hero.innerHTML='<div class="std-pl-hi">'+(me?'Cześć, '+_esc(nm)+'! 👋':'📘 Plan pracy – '+_esc(userSig(emp)))+'</div><div class="std-pl-sub">'+(me?'Tu jest wszystko, co uzupełniasz w aplikacji – co, kiedy i gdzie. Kliknij wiersz, żeby przejść do formularza, a <b>ⓘ</b>, żeby zobaczyć, jak go wypełnić.':'Wszystko, co ta osoba uzupełnia – z aktualnym stanem.')+'</div>'+
-    '<div class="std-pl-chips"><span class="c-late">🔴 pilne: <b>'+late.length+'</b></span><span class="c-todo">🟡 do zrobienia: <b>'+todo.length+'</b></span><span class="c-ok">🟢 zrobione: <b>'+ok.length+'</b></span></div>';
+    (me?'<button type="button" class="std-pl-help" onclick="_stdTour(true)">❓ Jak korzystać</button>':'')+'<div class="std-pl-chips"><span class="c-late">🔴 pilne: <b>'+late.length+'</b></span><span class="c-todo">🟡 do zrobienia: <b>'+todo.length+'</b></span><span class="c-ok">🟢 zrobione: <b>'+ok.length+'</b></span></div>';
   main.appendChild(hero);
   if(late.length){var u=el('div',{class:'card std-pl-urgent'});u.appendChild(el('div',{class:'card-h'},'🔴 Najpierw to'));late.forEach(function(i){u.appendChild(_stdPlanRow(i,true));});main.appendChild(u);}
   secs.forEach(function(s){var c=el('div',{class:'card std-pl-sec std-pl-'+s.c});c.appendChild(el('div',{class:'std-pl-h'},s.h));s.items.forEach(function(i){c.appendChild(_stdPlanRow(i));});main.appendChild(c);});
   var leg=el('div',{class:'std-pl-leg'});leg.innerHTML='<span class="std-pl-ok">zrobione</span><span class="std-pl-todo">do zrobienia</span><span class="std-pl-late">pilne / po terminie</span><span class="std-pl-info">gdy się zdarzy</span>';main.appendChild(leg);
+  if(me&&_stdIn(emp.id)&&emp.group)_stdProgressCard(main,[emp.group]);
   main.appendChild(btn('🖨️ Plan obowiązków na ścianę (PDF / druk)','btn-o full',function(){_stdPlanPrint(emp,secs);}));
 }
 function _stdPlanRow(i,compact){
@@ -3859,6 +3876,9 @@ function _stdRenderDirTidy(main){
   cards.forEach(function(c){var h=(c.querySelector('.card-h')||{}).textContent||'';
     var k=/Karta sprawdzająca/.test(h)?'audit':/Personel/.test(h)?'staff':/Grupy/.test(h)?'groups':/Moje zadania/.test(h)?'dir':/Teczka/.test(h)?'folder':/rodziców/.test(h)?'parents':'other';
     (M[k]=M[k]||[]).push(c);});
+  var mx=el('div',{});_stdMonthCard(mx);M.month=[mx.firstChild];
+  var px=el('div',{});_stdProgressCard(px,S.groups||[]);M.prog=[px.firstChild];
+  var cx=el('div',{});_stdYearClose(cx);M.close=[cx.firstChild];
   var yr=_stdYear(),bl=_stdBacklog(),red=bl.filter(function(x){return x.red;});
   // pilne
   var u=el('div',{class:'card std-pl-hero'});
@@ -3882,7 +3902,10 @@ function _stdRenderDirTidy(main){
    ['groups','🗓️ Grupy – plan zajęć, Plan OWE, zebrania',B(planMiss,'a','plan '+_STD_MIES[cm.getMonth()].slice(0,3)+': '+planMiss+' do zatwierdzenia')+B(grpLate,'r',grpLate+' weryfikacji czeka')||'<span class="std-sb g">✓</span>',false],
    ['parents','📥 Od rodziców – zgłoszenia i ankieta',B(nw,'r',nw+' nowe')||'<span class="std-sb g">brak nowych</span>',false],
    ['audit','📋 Karta 80 wymagań i raport roczny','<span class="std-sb g">'+Math.round(cnt.ok/STD_AUDIT.length*100)+'% spełnione</span>',false],
-   ['folder','📁 Teczka do kontroli','',false]];
+   ['month','📅 Podsumowanie poprzedniego miesiąca','',new Date().getDate()<=7],
+   ['prog','📈 Postępy dzieci – jesień i wiosna','',false],
+   ['folder','📁 Teczka do kontroli','',false],
+   ['close','🎓 Zamknięcie roku szkolnego','',(function(){var d=new Date();return d.getMonth()===7&&d.getDate()>=15;})()]];
   SECS.forEach(function(S3){var cs=M[S3[0]];if(!cs||!cs.length)return;
     var d=el('details',{class:'std-dsec'});if(_stdSecOpen(S3[0],S3[3]))d.setAttribute('open','');
     var sm=el('summary',{},'<span class="std-dsec-t">'+S3[1]+'</span><span class="std-dsec-b">'+S3[2]+'</span>');d.appendChild(sm);
@@ -3890,6 +3913,121 @@ function _stdRenderDirTidy(main){
     cs.forEach(function(c){var h=c.querySelector('.card-h');if(h&&c.firstChild===h)h.style.display='none';c.classList.add('std-dsec-card');d.appendChild(c);});
     main.appendChild(d);});
   (M.other||[]).forEach(function(c){main.appendChild(c);});
+}
+
+// ── opiekunka trzyma na telefonie tylko dane swojej grupy (serwer i tak wysyła tylko je) ──
+function _scopeClient(){
+  if(!S||!S.currentUser||isAdmin())return;
+  var me=S.currentUser,g=me.group||'',groups=S.groups||['Grupa 1','Grupa 2'];
+  var kids={};(S.children||[]).concat(S.childrenArchive||[]).forEach(function(c){if(c.group===g)kids[c.id]=1;});
+  var sig=(function(){var u=(S.users||[]).find(function(x){return x.id===me.id;});return u?(u.sig||u.name):'';})();
+  var fm=function(k,fn){var m=S[k];if(!m||typeof m!=='object'||Array.isArray(m))return;var o={};Object.keys(m).forEach(function(x){if(fn(x,m[x]))o[x]=m[x];});S[k]=o;};
+  ['observations','healthLog','behaviorLog','accidents','childNotes','childHistory','photoConsent','pickupLog'].forEach(function(k){fm(k,function(x){return !!kids[x];});});
+  ['dailyLogs','monthlyPlans'].forEach(function(k){fm(k,function(x){return !groups.some(function(h){return h!==g&&x.slice(-(h.length+1))==='_'+h;});});});
+  fm('groupNotes',function(x){return x===g||groups.indexOf(x)<0;});
+  ['employeeEvals','employeeDiagnosis'].forEach(function(k){fm(k,function(x){return x===me.id;});});
+  fm('stdDocs',function(x,r){return r&&_stdMine(r);});
+  if(Array.isArray(S.children))S.children=S.children.filter(function(c){return c.group===g;});
+  if(Array.isArray(S.childrenArchive))S.childrenArchive=S.childrenArchive.filter(function(c){return c.group===g;});
+  if(Array.isArray(S.notifications))S.notifications=S.notifications.filter(function(n){return !n.to||n.to===me.id;});
+  if(Array.isArray(S.changeLog))S.changeLog=S.changeLog.filter(function(l){return l.user===sig;});
+  if(Array.isArray(S.trash))S.trash=S.trash.filter(function(t){return t.childId&&kids[t.childId];});
+  try{localStorage.removeItem('teczowy_v2_kopia_urzadzenia');}catch(e){}
+}
+
+// ── samouczek dla opiekunek ──
+var STD_TOUR=[
+ ['👋','Witaj w aplikacji Tęczowy Domek!','Wszystko, co uzupełniasz, znajdziesz w zakładce <b>📘 Standardy → Mój plan</b>. Kolory podpowiadają: <b style="color:#A3263A">🔴 pilne</b>, <b style="color:#8A6100">🟡 do zrobienia</b>, <b style="color:#2E7D4F">🟢 zrobione</b>. Kliknij zadanie, a otworzy się właściwy formularz.'],
+ ['📓','Dziennik dnia – codziennie','W zakładce <b>Dziennik</b> odhacz zrealizowane zajęcia i pobyt na powietrzu, dopisz krótkie podsumowanie i podpisz się – rano i po południu. Zajęcia wczytują się same z planu miesiąca od dyrektora.'],
+ ['👁️','Dzieci, obserwacje i adaptacja','<b>Dzieci → wybierz dziecko</b>. W zakładce <b>Obserwacje</b> zaznacz poziom każdej cechy (ⓘ kryteria podpowiadają). Po obserwacji przycisk <b>💌</b> przygotuje informację dla rodzica. Nowe dziecko? <b>Adaptacja</b> – kartę wypełniasz w pierwszych 2 dniach.'],
+ ['✍️','Dokumenty, terminy i przypomnienia','W <b>Standardy → Dokumenty</b> przeczytaj i potwierdź dokumenty. Włącz <b>🔔 powiadomienia</b> – aplikacja przypomni o terminach. Przy każdym zadaniu jest <b>ⓘ</b> z krótką instrukcją „jak to wypełnić”.'],
+ ['🌈','Gotowe!','Nie musisz niczego pamiętać – „Mój plan” zawsze pokaże, co jest do zrobienia. Ten samouczek otworzysz ponownie przyciskiem <b>„❓ Jak korzystać”</b> w Moim planie.']
+];
+function _stdTourSeen(){try{return localStorage.getItem('td_tour_'+S.currentUser.id)==='1';}catch(e){return true;}}
+function _stdTour(force){
+  if(!S.currentUser)return;if(!force&&(isAdmin()||_stdTourSeen()))return;if(document.getElementById('std-tour'))return;
+  var i=0,ov=el('div',{id:'std-tour',class:'std-tour'}),box=el('div',{class:'std-tour-box'});ov.appendChild(box);
+  var close=function(){try{localStorage.setItem('td_tour_'+S.currentUser.id,'1');}catch(e){}ov.remove();};
+  var draw=function(){var s=STD_TOUR[i];box.innerHTML='<div class="std-tour-ic">'+s[0]+'</div><div class="std-tour-t">'+s[1]+'</div><div class="std-tour-x">'+s[2]+'</div><div class="std-tour-dots">'+STD_TOUR.map(function(x,j){return '<i class="'+(j===i?'on':'')+'"></i>';}).join('')+'</div>';
+    var r=el('div',{class:'std-tour-btns'});
+    if(i>0)r.appendChild(btn('← Wstecz','btn-o btn-sm',function(){i--;draw();}));else r.appendChild(btn('Pomiń','btn-o btn-sm',close));
+    r.appendChild(btn(i<STD_TOUR.length-1?'Dalej →':'Zaczynamy! 🌈','btn-p btn-sm',function(){if(i<STD_TOUR.length-1){i++;draw();}else close();}));
+    box.appendChild(r);};
+  draw();document.body.appendChild(ov);
+}
+
+// ── podsumowanie miesiąca (Pulpit; to samo idzie pushem 1. dnia miesiąca) ──
+function _stdMonthSummary(m){
+  m=m||_stdPrevMonth();var y=+m.slice(0,4),mo=+m.slice(5,7),days=[],d=new Date(y,mo-1,1);
+  while(d.getMonth()===mo-1){if(_isWorkday(d)&&d<=new Date())days.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'));d.setDate(d.getDate()+1);}
+  var R={m:m,groups:[],emps:[]};
+  (S.groups||[]).forEach(function(g){var ok=days.filter(function(x){var st=_dailyStatus(g,x);return st.exists&&st.done>0;}).length;
+    R.groups.push({g:g,daily:ok,days:days.length,owe:!!_stdOweDone(g,m),plan:!!_stdPlanChk(g,m),adapt:_stdList('adapt',function(r){return r.data.group===g&&String(r.data.start||'').slice(0,7)===m;}).length,acc:_stdAccList().filter(function(x){return x.ch.group===g&&String(x.a.date).slice(0,7)===m;}).length});});
+  var yr=_stdYear(m+'-01');
+  _stdEmps().forEach(function(e){R.emps.push({n:userSig(e),late:_stdEmpTasks(e).filter(function(x){return x.red;}).map(function(x){return x.t;}),h:_stdHours(e.id,yr)});});
+  R.compl=_stdList('complaint',function(r){return !r.data.odp;}).length;
+  R.train=_stdList('train',function(r){return String(r.data.date||'').slice(0,7)===m;}).length;
+  return R;
+}
+function _stdMonthCard(main){
+  var R=_stdMonthSummary(),c=el('div',{class:'card'});c.appendChild(el('div',{class:'card-h'},'📅 Podsumowanie: '+_stdMonthPL(R.m)));
+  var h='<table class="std-msum"><thead><tr><th></th>'+R.groups.map(function(g){return '<th>'+_esc(g.g)+'</th>';}).join('')+'</tr></thead><tbody>';
+  var row=function(l,f){h+='<tr><td>'+l+'</td>'+R.groups.map(function(g){return '<td>'+f(g)+'</td>';}).join('')+'</tr>';};
+  row('📓 Dziennik dnia',function(g){return '<b class="'+(g.daily>=g.days?'y':'n')+'">'+g.daily+' / '+g.days+' dni</b>';});
+  row('📋 Plan zajęć zatwierdzony',function(g){return g.plan?'<b class="y">✓</b>':'<b class="n">–</b>';});
+  row('🗓️ Weryfikacja Planu OWE',function(g){return g.owe?'<b class="y">✓</b>':'<b class="n">brak</b>';});
+  row('🌱 Nowe adaptacje',function(g){return g.adapt;});
+  row('🚨 Wypadki',function(g){return g.acc;});
+  h+='</tbody></table>';
+  var lateE=R.emps.filter(function(e){return e.late.length;});
+  h+='<div class="std-h" style="margin-top:8px">'+(lateE.length?'⚠️ Zaległości: '+lateE.map(function(e){return '<b>'+_esc(e.n)+'</b> ('+_esc(e.late.join(', '))+')';}).join(' · '):'✅ Personel bez zaległości.')+(R.compl?' · 📮 bez odpowiedzi: '+R.compl:'')+' · 🎓 szkoleń w miesiącu: '+R.train+'</div>';
+  var d=el('div',{});d.innerHTML=h;c.appendChild(d);main.appendChild(c);
+}
+
+// ── postępy grupy: jesień vs wiosna ──
+var STD_LV={'Wysoki':3,'Przeciętny':2,'Niski':1,'Brak cechy':0};
+function _stdProgress(g,yr){
+  yr=yr||_stdYear();var y0=+yr.slice(0,4),split=(y0+1)+'-02-01',secN=['ROZWÓJ FIZYCZNY','ROZWÓJ UMYSŁOWY','SAMOOBSŁUGA','SPRAWNOŚĆ MANUALNA','MOWA','ROZWÓJ SPOŁECZNO-EMOCJONALNY'];
+  var P={secs:secN,a:{},b:{},na:0,nb:0};secN.forEach(function(s){P.a[s]=[0,0];P.b[s]=[0,0];});
+  (S.children||[]).filter(function(c){return c.group===g;}).forEach(function(c){
+    var obs=((S.observations||{})[c.id]||[]).filter(function(o){return _stdYear(o.date)===yr;});
+    var A=obs.filter(function(o){return o.date<split;}).sort(function(x,y){return String(y.date).localeCompare(String(x.date));})[0],B=obs.filter(function(o){return o.date>=split;}).sort(function(x,y){return String(y.date).localeCompare(String(x.date));})[0];
+    [[A,'a','na'],[B,'b','nb']].forEach(function(t){var o=t[0];if(!o)return;var ag=OBS_DATA[o.ageGroup];if(!ag)return;P[t[2]]++;
+      ag.sections.forEach(function(sec,si){var acc=P[t[1]][sec.name];if(!acc)return;sec.items.forEach(function(it,ii){var v=(o.scores||{})[si+'_'+ii];if(v in STD_LV){acc[0]+=STD_LV[v];acc[1]++;}});});});
+  });
+  return P;
+}
+function _stdProgressHtml(g,yr){
+  var P=_stdProgress(g,yr),lab={'ROZWÓJ FIZYCZNY':'Rozwój fizyczny','ROZWÓJ UMYSŁOWY':'Rozwój umysłowy','SAMOOBSŁUGA':'Samoobsługa','SPRAWNOŚĆ MANUALNA':'Sprawność manualna','MOWA':'Mowa','ROZWÓJ SPOŁECZNO-EMOCJONALNY':'Społeczno-emocjonalny'};
+  if(!P.na&&!P.nb)return '<div class="std-h">Brak obserwacji w tym roku.</div>';
+  var pc=function(x){return x[1]?Math.round(x[0]/x[1]/3*100):null;};
+  var h='<div class="std-prog-leg"><span><i class="pa"></i>jesień ('+P.na+' dzieci)</span><span><i class="pb"></i>wiosna ('+P.nb+' dzieci)</span></div>';
+  P.secs.forEach(function(s){var a=pc(P.a[s]),b=pc(P.b[s]),df=(a!==null&&b!==null)?b-a:null;
+    h+='<div class="std-prog-r"><div class="std-prog-l">'+lab[s]+(df!==null?' <b class="'+(df>=0?'up':'dn')+'">'+(df>=0?'▲ +':'▼ ')+df+'%</b>':'')+'</div>'+
+      '<div class="std-prog-bar"><i class="pa" style="width:'+(a||0)+'%"></i><span>'+(a===null?'—':a+'%')+'</span></div>'+
+      '<div class="std-prog-bar"><i class="pb" style="width:'+(b||0)+'%"></i><span>'+(b===null?'—':b+'%')+'</span></div></div>';});
+  return h+'<div class="std-h">Wynik = średni poziom cech z obserwacji (100% = wszystkie cechy „wysoki”). Jesień: obserwacje do stycznia, wiosna: od lutego.</div>';
+}
+function _stdProgressCard(main,groups){
+  var c=el('div',{class:'card'});c.appendChild(el('div',{class:'card-h'},'📈 Postępy dzieci – jesień i wiosna'));
+  groups.forEach(function(g){var d=el('div',{class:'std-prog'});d.innerHTML='<div class="std-prog-g">'+_esc(g)+'</div>'+_stdProgressHtml(g);c.appendChild(d);});
+  c.appendChild(btn('🖨️ Wykres do druku / PDF','btn-o btn-sm',function(){printDoc('Postępy dzieci '+_stdYear(),'<h1>Postępy dzieci – jesień i wiosna</h1><h2>Rok szkolny '+_stdYear()+'</h2>'+groups.map(function(g){return '<h3>'+_esc(g)+'</h3>'+_stdProgressHtml(g);}).join('')+'<style>'+STD_PROG_CSS+'</style>');}));
+  main.appendChild(c);
+}
+var STD_PROG_CSS='.std-prog-leg{display:flex;gap:14px;font-size:9pt;margin:4px 0 8px}.std-prog-leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-2px}.pa{background:#F4C76E}.pb{background:#52C97B}.std-prog-r{margin:6px 0}.std-prog-l{font-size:10pt;font-weight:bold;margin-bottom:2px}.std-prog-l b.up{color:#2E7D4F}.std-prog-l b.dn{color:#B4493A}.std-prog-bar{position:relative;height:14px;background:#EEF1F7;border-radius:7px;margin:2px 0;overflow:hidden}.std-prog-bar i{display:block;height:100%;border-radius:7px}.std-prog-bar span{position:absolute;right:6px;top:0;font-size:8pt;line-height:14px}.std-h{font-size:8.5pt;color:#666;margin-top:6px}';
+
+// ── zamknięcie roku szkolnego ──
+function _stdYearClose(main){
+  var yr=_stdYear(),cl=((S.stdAudit||{})['_close_'+yr])||{},mk=function(k){var m=Object.assign({},S.stdAudit||{});m['_close_'+yr]=Object.assign({},cl,{});m['_close_'+yr][k]=today();setState({stdAudit:m});render();};
+  var c=el('div',{class:'card std-hero'});c.appendChild(el('div',{class:'card-h'},'🎓 Zamknięcie roku szkolnego '+yr));
+  c.appendChild(el('div',{class:'muted',style:'margin-bottom:8px'},'Do 31 sierpnia. Każdy krok zaznacza się sam po kliknięciu. PDF zapisze się na tym urządzeniu – przechowuj go w dokumentacji żłobka.'));
+  var steps=[['rap','📈 Zatwierdź raport roczny (wnioski i plan na nowy rok)',function(){_stdGo('report');},!!((S.stdAudit||{})['_rap_'+yr]||{}).done],
+    ['teczka','📁 Zapisz teczkę do kontroli jako PDF',function(){mk('teczka');var h='';var o=printDoc;printDoc=function(t,b){h=b;};try{_stdPrintFolder(yr);}finally{printDoc=o;}_docView('Teczka standardów '+yr,_fullDoc('Teczka standardów '+yr,h));}],
+    ['prog','📈 Zapisz postępy dzieci (wykres) jako PDF',function(){mk('prog');printDoc('Postępy dzieci '+yr,'<h1>Postępy dzieci – jesień i wiosna</h1><h2>Rok szkolny '+yr+'</h2>'+(S.groups||[]).map(function(g){return '<h3>'+_esc(g)+'</h3>'+_stdProgressHtml(g,yr);}).join('')+'<style>'+STD_PROG_CSS+'</style>');}],
+    ['arch','🗄️ Sprawdź daty zakończenia dzieci, które odchodzą (archiwum zrobi się samo 1 września)',function(){mk('arch');currentTab='admin';try{adminTab='children';}catch(e){}render();window.scrollTo(0,0);}],
+    ['new','🗓️ Nowy rok: wpisz terminy spotkań organizacyjnych, terminy obserwacji i samoocen',function(){mk('new');currentTab='terminy';render();window.scrollTo(0,0);}]];
+  steps.forEach(function(s){var done=s[3]||!!cl[s[0]];c.appendChild(_stdTile(done?'✅':'⬜',s[1],done?'zrobione'+(cl[s[0]]?' '+_fmtDatePL(cl[s[0]]):''):'kliknij, żeby wykonać',done?'done':'todo',s[2]));});
+  main.appendChild(c);
 }
 
 // ── STAFF ─────────────────────────────────────────────────────────────────────

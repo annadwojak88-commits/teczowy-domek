@@ -484,6 +484,13 @@ body.has-nav button.req-all,body.has-nav .btn-row:has(.req-all){bottom:86px}
 .std-step{padding:7px 2px;font-size:14px;line-height:1.35;border-bottom:1px solid #F1F3F8}.std-step.on{color:#2E7D4F}.std-step small{color:var(--lt);font-weight:600}
 label.std-step{display:flex}
 .std-rap h3{font-size:14px;margin:14px 0 6px;color:var(--p)}.std-rap p{font-size:13.5px;margin:4px 0}
+.std-team{border:1px solid #F3E1B0;background:#FFF8E6;border-radius:14px;padding:11px 12px;margin-bottom:8px}
+.std-team-h{display:flex;flex-direction:column;font-size:14.5px;margin-bottom:6px}.std-team-h small{font-size:12.5px;color:var(--lt)}
+.std-team-r{display:flex;align-items:center;gap:8px;margin-top:6px}.std-team-r .fi{flex:1;min-width:0;margin:0}.std-team-n{font-weight:900;color:var(--p);width:16px}
+.std-team-r.ok .std-team-t{color:#2E7D4F;font-weight:700;font-size:13.5px}
+.std-pchk{padding:2px 0 10px;border-bottom:1px dashed var(--br)}.std-pchk:last-child{border:none}.std-pchk small{font-size:12.5px;color:var(--lt)}
+.std-pchk .std-months button{font-family:inherit;font-size:12px;font-weight:700;padding:5px 9px;border-radius:8px;border:none;cursor:pointer}
+.std-pchk .std-months .y{background:#E3F5E8;color:#2E7D4F}.std-pchk .std-months .n{background:#F1F3F8;color:#6B7A9B}
 </style>
 </head>
 <body>
@@ -2535,9 +2542,10 @@ function _stdHas(kind,uid,yr){return _stdList(kind,function(r){return r.emp===ui
 function _stdOweMonths(){var c=_stdCfg(),out=[],d=new Date(c.oweFrom+'-01T00:00:00'),end=_stdPrevMonth();var ys=_stdYear().slice(0,4)+'-09';if(c.oweFrom<ys)d=new Date(ys+'-01T00:00:00');
   while(true){var m=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');if(m>end)break;if(m!=='2027-08'&&!/-08$/.test(m))out.push(m);d.setMonth(d.getMonth()+1);}return out;}
 function _stdOweDone(g,m){return _stdList('owe_m',function(r){return r.data.group===g&&r.data.month===m;})[0]||null;}
-function _stdTeamHalves(yr){yr=yr||_stdYear();var y0=+yr.slice(0,4),l=_stdList('team',function(r){return _stdRecYear(r)===yr;});
-  var h1=l.filter(function(r){return r.data.date<=(y0+1)+'-01-31';}),h2=l.filter(function(r){return r.data.date>(y0+1)+'-01-31';});
-  return {h1:h1,h2:h2,d1:(y0+1)+'-01-31',d2:(y0+1)+'-06-30',all:l};}
+function _stdTeamPlan(yr){yr=yr||_stdYear();var pl=((S.stdCfg||{}).teamPlan||{})[yr]||[];
+  var held=_stdList('team',function(r){return _stdRecYear(r)===yr;}).slice().reverse();
+  return {yr:yr,d:[pl[0]||'',pl[1]||''],held:held};}
+function _stdTeamSet(yr,i,v){var c=Object.assign({},S.stdCfg||{}),tp=Object.assign({},c.teamPlan||{}),a=(tp[yr]||['','']).slice();a[i]=v;tp[yr]=a;c.teamPlan=tp;setState({stdCfg:c});}
 function _stdComplaintDue(r){return _stdAddWork(r.data.date,14);}
 function _stdCanEdit(r){if(isAdmin())return true;var K=STD_K[r.kind];if(!K||K.who==='dir')return false;return r.by===S.currentUser.id||(r.data.group&&r.data.group===S.currentUser.group&&(r.kind==='owe_m'||r.kind==='par_grp'||r.kind==='par_ind'||r.kind==='adapt'||r.kind==='ipp'));}
 
@@ -2565,8 +2573,8 @@ function _stdBacklog(){
     _stdList('complaint',function(r){return !r.data.odp;}).forEach(function(r){var due=_stdComplaintDue(r),d=_stdDays(today(),due);if(d<=3)out.push({ic:'📮',t:'Odpowiedź na '+({skarga:'skargę',wniosek:'wniosek',uwaga:'uwagę'}[r.data.rodzaj]||'zgłoszenie')+' z '+_fmtDatePL(r.data.date),s:d<0?'termin minął '+_fmtDatePL(due):'termin '+_fmtDatePL(due),red:true,go:function(){_stdOpenForm('complaint',null,r);}});});
     var nm=_stdPubMsgs().filter(function(x){return !x.handled;}).length;if(nm)out.push({ic:'📮',t:'Nowe zgłoszenia od rodziców ('+nm+')',s:'z formularza online – przejrzyj i przyjmij do rejestru',red:true,go:function(){_stdGo('inbox');}});
     _stdList('newemp',function(r){return r.data.ocena==='w trakcie'&&r.data.endDate&&_stdDays(today(),r.data.endDate)<=7;}).forEach(function(r){out.push({ic:'🌱',t:'Ocena końcowa – '+(r.data.name||'nowa opiekunka'),s:'koniec okresu adaptacyjnego '+_fmtDatePL(r.data.endDate),red:_stdDays(today(),r.data.endDate)<0,go:function(){stdView='view';stdViewRec=r.id;stdForm=null;render();window.scrollTo(0,0);}});});
-    var th=_stdTeamHalves(),tdue=!th.h1.length?th.d1:(!th.h2.length&&today()>th.d1?th.d2:null);
-    if(tdue&&_stdDays(today(),tdue)<=30)out.push({ic:'🤝',t:'Spotkanie organizacyjne zespołu',s:(!th.h1.length?'I półrocze':'II półrocze')+' – do '+_fmtDatePL(tdue),red:_stdDays(today(),tdue)<0,go:function(){_stdOpenForm('team');}});
+    var tp=_stdTeamPlan();tp.d.forEach(function(dt,k){if(!dt||tp.held.length>k)return;var dd=_stdDays(today(),dt);if(dd>7)return;
+      out.push({ic:'🤝',t:'Spotkanie organizacyjne zespołu ('+(k+1)+'/2)',s:(dd<0?'termin minął '+_fmtDatePL(dt)+' – zapisz notatkę ze spotkania':'zaplanowane na '+_fmtDatePL(dt)),red:dd<0,go:function(){_stdOpenForm('team',{date:dt});}});});
   } else {
     var _st=_stdStaffSt;if(_st&&_st.open&&!_st.done)out.push({ic:'💬',t:'Anonimowa ankieta dla personelu',s:'zajmie ok. 3 minuty',red:false,soon:true,go:function(){_stdGo('staffform');}});
     var me=_stdU(S.currentUser.id)||S.currentUser;if(!_stdIn(me.id))return out.map(function(t){var g=t.go;t.go=function(){window._zalOpen=false;currentTab='standardy';g();};return t;});
@@ -2690,6 +2698,11 @@ function _stdRenderDir(main){
     if(!months.length)h+='<span class="muted" style="background:none">pierwsze podsumowanie: '+_stdMonthPL(_stdCfg().oweFrom)+'</span>';
     h+='</div><small>Zebrania z rodzicami w tym roku: <b>'+zeb+'</b>'+(zeb?' ✓':' – wymagane min. 1')+'</small></div>';
     var d=el('div',{});d.innerHTML=h;gcard.appendChild(d);
+    var pc=el('div',{class:'std-pchk'});pc.appendChild(el('small',{},'📋 Plan zajęć od opiekunek – sprawdzony (kliknij, żeby zaznaczyć lub odznaczyć):'));
+    var pm=el('div',{class:'std-months'});
+    _stdPlanMonths(yr).forEach(function(m){var v=_stdPlanChk(g,m),b=el('button',{type:'button',class:v?'y':'n',title:v?'sprawdzony '+_fmtDatePL(v):'nie sprawdzony'},_STD_MIES[+m.slice(5)-1].slice(0,3)+(v?' ✓':''));
+      b.onclick=function(){if(v&&!confirm('Odznaczyć „plan zajęć sprawdzony” – '+g+', '+_stdMonthPL(m)+'?'))return;_stdPlanSet(g,m,!v);render();};pm.appendChild(b);});
+    pc.appendChild(pm);gcard.appendChild(pc);
   });
   main.appendChild(gcard);
   // zadania dyrektora
@@ -2700,8 +2713,7 @@ function _stdRenderDir(main){
   dc.appendChild(_stdTile('🔄','Roczna analiza i konsultacja Planu OWE',oy?'zapisana '+_fmtDatePL(oy.data.date)+' ✓':'raz w roku, najlepiej we wrześniu',oy?'done':'todo',function(){if(oy){stdView='view';stdViewRec=oy.id;render();}else _stdOpenForm('owe_y');}));
   var bez=emps.filter(function(e){return !_stdList('obs_z',function(r){return r.data.emp===e.id&&_stdRecYear(r)===yr;}).length;});
   dc.appendChild(_stdTile('👀','Obserwacje zajęć + informacja zwrotna',bez.length?'jeszcze bez obserwacji: '+_esc(bez.map(userSig).join(', ')):'każda opiekunka ma obserwację ✓',bez.length?'todo':'done',function(){_stdOpenForm('obs_z');}));
-  var th=_stdTeamHalves(yr);
-  dc.appendChild(_stdTile('🤝','Spotkania organizacyjne zespołu (2 razy w roku)','I półrocze: '+(th.h1.length?_fmtDatePL(th.h1[0].data.date)+' ✓':'do '+_fmtDatePL(th.d1))+' · II półrocze: '+(th.h2.length?_fmtDatePL(th.h2[0].data.date)+' ✓':'do '+_fmtDatePL(th.d2)),th.h1.length&&th.h2.length?'done':'todo',function(){if(th.all.length){stdListKind='team';_stdGo('list');}else _stdOpenForm('team');}));
+  dc.appendChild(_stdTeamBox(yr));
   var ss=_stdStaffSt||{},sn=_stdPubStaff(yr).length;
   dc.appendChild(_stdTile('💬','Anonimowa ankieta personelu',ss.open?'otwarta · '+sn+' z '+_stdStaffAll().length+' odpowiedzi':(sn?'zamknięta · '+sn+' odpowiedzi w tym roku ✓':'raz w roku – np. w maju lub czerwcu'),ss.open?'todo':(sn?'done':'todo'),function(){_stdGo('staffsv');}));
   var ne=_stdList('newemp',function(r){return r.data.ocena==='w trakcie'||_stdStartDone(r)<STD_START.length;});
@@ -2763,7 +2775,7 @@ function _stdRenderList(main,kind){
   var K=STD_K[kind];
   var back=el('button',{class:'back-btn'},'← Rejestry');back.onclick=function(){_stdGo('regs');};main.appendChild(back);
   main.appendChild(el('div',{class:'section-title'},K.ic+' '+K.s));
-  var info={owe_m:'Na koniec każdego miesiąca opiekunka grupy zaznacza, co z Planu OWE zrealizowano, i zapisuje krótkie wnioski.',train:'Każdy pracownik: min. 10 godzin zegarowych szkoleń w roku. Wpisuj każde szkolenie, także wewnętrzne.',par_grp:'Min. 1 zebranie grupowe w roku. Rodziców trzeba powiadomić min. 14 dni wcześniej.',par_ind:'Rozmowy o rozwoju dziecka. Planowane – z co najmniej dwutygodniowym wyprzedzeniem.',team:'Spotkania organizacyjne personelu – min. 2 razy w roku (I półrocze do 31.01, II półrocze do 30.06), z krótką notatką. Plan OWE dyrektor sprawdza co miesiąc na podstawie planów zajęć od opiekunek.',obs_z:'Nadzór nad realizacją Planu OWE: obserwacja zajęć i informacja zwrotna dla opiekunki.',newemp:'Plan wdrożenia, przekazane dokumenty i ocena końcowa po okresie adaptacyjnym.',survey:'Badanie satysfakcji rodziców min. raz w roku i działania podjęte na podstawie wyników.',complaint:'Termin odpowiedzi: 14 dni roboczych od zgłoszenia (Regulamin § 16). Te dokumenty widzi tylko dyrektor.',adapt:'Karta adaptacji wg arkusza z poradnika do standardów: preadaptacja, przebieg dzień po dniu, rozmowy z rodzicem i podsumowanie.',ipp:'Dla dziecka o specjalnych potrzebach: program pobytu tworzony i konsultowany z rodzicami.',owe_y:'Coroczna analiza Planu OWE i jego konsultacja z rodzicami.',sa_hig:'Każda opiekunka wypełnia raz w roku w swoich zadaniach. Dyrektor może tu przejrzeć wszystkie arkusze albo wpisać arkusz wypełniony na papierze.',sa_pos:'Każda opiekunka wypełnia raz w roku w swoich zadaniach. Dyrektor może tu przejrzeć wszystkie arkusze albo wpisać arkusz wypełniony na papierze.',sa_rel:'Każda opiekunka wypełnia raz w roku w swoich zadaniach. Dyrektor może tu przejrzeć wszystkie arkusze albo wpisać arkusz wypełniony na papierze.'}[kind];
+  var info={owe_m:'Na koniec każdego miesiąca opiekunka grupy zaznacza, co z Planu OWE zrealizowano, i zapisuje krótkie wnioski.',train:'Każdy pracownik: min. 10 godzin zegarowych szkoleń w roku. Wpisuj każde szkolenie, także wewnętrzne.',par_grp:'Min. 1 zebranie grupowe w roku. Rodziców trzeba powiadomić min. 14 dni wcześniej.',par_ind:'Rozmowy o rozwoju dziecka. Planowane – z co najmniej dwutygodniowym wyprzedzeniem.',team:'Spotkania organizacyjne personelu – min. 2 razy w roku, w terminach ustalonych przez dyrektora (wpisujesz je na Pulpicie), z krótką notatką. Plan OWE dyrektor sprawdza co miesiąc na podstawie planów zajęć od opiekunek.',obs_z:'Nadzór nad realizacją Planu OWE: obserwacja zajęć i informacja zwrotna dla opiekunki.',newemp:'Plan wdrożenia, przekazane dokumenty i ocena końcowa po okresie adaptacyjnym.',survey:'Badanie satysfakcji rodziców min. raz w roku i działania podjęte na podstawie wyników.',complaint:'Termin odpowiedzi: 14 dni roboczych od zgłoszenia (Regulamin § 16). Te dokumenty widzi tylko dyrektor.',adapt:'Karta adaptacji wg arkusza z poradnika do standardów: preadaptacja, przebieg dzień po dniu, rozmowy z rodzicem i podsumowanie.',ipp:'Dla dziecka o specjalnych potrzebach: program pobytu tworzony i konsultowany z rodzicami.',owe_y:'Coroczna analiza Planu OWE i jego konsultacja z rodzicami.',sa_hig:'Każda opiekunka wypełnia raz w roku w swoich zadaniach. Dyrektor może tu przejrzeć wszystkie arkusze albo wpisać arkusz wypełniony na papierze.',sa_pos:'Każda opiekunka wypełnia raz w roku w swoich zadaniach. Dyrektor może tu przejrzeć wszystkie arkusze albo wpisać arkusz wypełniony na papierze.',sa_rel:'Każda opiekunka wypełnia raz w roku w swoich zadaniach. Dyrektor może tu przejrzeć wszystkie arkusze albo wpisać arkusz wypełniony na papierze.'}[kind];
   if(info)main.appendChild(el('div',{class:'muted',style:'margin:-6px 0 12px'},info+' <span class="badge">std '+K.std+'</span>'));
   if(K.who!=='dir'||isAdmin())main.appendChild(btn('➕ '+(kind==='train'?'Dodaj szkolenie':kind.indexOf('sa_')===0?(isAdmin()?'Wpisz arkusz opiekunki (np. z papieru)':'Wypełnij samoocenę'):'Nowy wpis'),'btn-p full',function(){_stdOpenForm(kind);}));
   if(kind.indexOf('sa_')===0){var bp=btn('🖨️ Pusty arkusz do wydruku','btn-o full',function(){printDoc(K.t,_stdBodyHtml({kind:kind,data:{},bySig:'',emp:null}).replace('<h2>','<h2>Imię i nazwisko: ............................................ · ').replace(/<b>—<\/b>/g,kind==='sa_rel'?'wysoka / dobra / wymaga pracy':'tak / czasami / nie'));});bp.style.marginTop='8px';main.appendChild(bp);}
@@ -3351,9 +3363,8 @@ function _stdDeadlines(){
   if(adm){
     var bez=cnt(function(e){return _stdList('obs_z',function(r){return r.data.emp===e.id&&_stdRecYear(r)===yr;}).length>0;});
     add('Obserwacje zajęć – każda opiekunka','std 12.3',y1+'-06-30',bez===emps.length,go('list','obs_z'),bez+'/'+emps.length+' opiekunek');
-    var th=_stdTeamHalves(yr),tgo=function(){currentTab='standardy';_stdOpenForm('team');};
-    add('Spotkanie organizacyjne zespołu – I półrocze','std 12.1',th.d1,th.h1.length>0,tgo,'2 razy w roku');
-    add('Spotkanie organizacyjne zespołu – II półrocze','std 12.1',th.d2,th.h2.length>0,tgo,'2 razy w roku');
+    var tp=_stdTeamPlan(yr);tp.d.forEach(function(dt,k){var tgo=function(){currentTab='standardy';if(dt&&tp.held.length<=k)_stdOpenForm('team',{date:dt});else _stdGo('home');};
+      add(dt?'Spotkanie organizacyjne zespołu ('+(k+1)+'/2)':'Ustal termin spotkania organizacyjnego ('+(k+1)+'/2)','std 12.1',dt||today(),tp.held.length>k,tgo,'2 razy w roku'+(dt?'':' – wpisz datę na Pulpicie'));});
     add('Ankieta satysfakcji rodziców','std 16.5',y1+'-05-31',_stdList('survey',function(r){return r.data.year===yr;}).length>0,go('survey'),'raz w roku');
     add('Roczna analiza i konsultacja Planu OWE','std 11.2, 16.7',y0===2026?'2027-01-31':y0+'-09-30',_stdList('owe_y',function(r){return r.data.year===yr;}).length>0,function(){currentTab='standardy';_stdOpenForm('owe_y');},'konsultacja z rodzicami – 14 dni na uwagi');
     add('Roczny raport z realizacji standardów','Obszar IV',y1+'-08-31',!!((S.stdAudit||{})['_rap_'+yr]||{}).done,go('report'),'wnioski i kierunki na kolejny rok');
@@ -3499,8 +3510,8 @@ function _stdReportHtml(yr){
   var R=_stdReportData(yr),rp=(S.stdAudit||{})['_rap_'+yr]||{},P=function(a,b){return b?Math.round(a/b*100)+'%':'—';},h='';
   h+='<h1>Roczny raport z realizacji standardów opieki</h1><h2>Zespół Żłobków Tęczowy Domek · rok szkolny '+_esc(yr)+' · stan na '+_fmtDatePL(today())+'</h2>';
   h+='<div class="fr"><div class="f"><div class="fl">Opiekunki</div><div class="fv">'+R.emps.length+'</div></div><div class="f"><div class="fl">Dzieci (obecnie)</div><div class="fv">'+(S.children||[]).length+'</div></div><div class="f"><div class="fl">Karta 80 wymagań</div><div class="fv">'+R.audit.ok+' spełnione · '+(R.audit.part+R.audit.chk)+' w toku · '+R.audit.no+' brak</div></div></div>';
-  h+='<h3>1. Plan opiekuńczo-wychowawczo-edukacyjny (std 1, 11)</h3><table><thead><tr><th>Grupa</th><th>Dzieci</th><th>Miesiące podsumowane</th><th>Tematy zrealizowane</th></tr></thead><tbody>';
-  R.groups.forEach(function(g){h+='<tr><td>'+_esc(g.g)+'</td><td>'+g.kids+'</td><td>'+g.months+'</td><td>'+g.topicsOk+' z '+g.topics+' ('+P(g.topicsOk,g.topics)+')</td></tr>';});
+  h+='<h3>1. Plan opiekuńczo-wychowawczo-edukacyjny (std 1, 11)</h3><table><thead><tr><th>Grupa</th><th>Dzieci</th><th>Plany zajęć sprawdzone</th><th>Miesiące podsumowane</th><th>Tematy zrealizowane</th></tr></thead><tbody>';
+  R.groups.forEach(function(g){var _pm=_stdPlanMonths(yr),_pc=_pm.filter(function(m){return _stdPlanChk(g.g,m);});h+='<tr><td>'+_esc(g.g)+'</td><td>'+g.kids+'</td><td>'+_pc.length+' z '+_pm.length+(_pc.length?'<br><small>'+_pc.map(function(m){return _STD_MIES[+m.slice(5)-1].slice(0,3)+' '+_fmtDatePL(_stdPlanChk(g.g,m));}).join(', ')+'</small>':'')+'</td><td>'+g.months+'</td><td>'+g.topicsOk+' z '+g.topics+' ('+P(g.topicsOk,g.topics)+')</td></tr>';});
   h+='</tbody></table><p>Roczna analiza i konsultacja Planu z rodzicami: <b>'+(R.oweY?_fmtDatePL(R.oweY.data.date)+(R.oweY.data.konsData?', konsultacja '+_fmtDatePL(R.oweY.data.konsData):''):'nie zapisano')+'</b></p>';
   if(R.zmiany.length)h+='<div class="fl">Najważniejsze zmiany wprowadzane w trakcie roku</div><div class="fta">'+R.zmiany.map(function(x){return '• '+_esc(x);}).join('<br>')+'</div>';
   h+='<h3>2. Personel (std 4, 5, 12, 13)</h3><table><thead><tr><th>Opiekunka</th><th>Samooceny</th><th>Szkolenia</th><th>Obserwacje zajęć</th><th>Dokumenty</th></tr></thead><tbody>';
@@ -3596,6 +3607,27 @@ function _stdPrintEmp(emp,yr){
   ob.forEach(function(r){h+=PB+_stdBodyHtml(r);});
   printDoc('Teczka – '+nm,h);
 }
+
+function _stdTeamBox(yr){
+  var tp=_stdTeamPlan(yr),box=el('div',{class:'std-team'});
+  box.appendChild(el('div',{class:'std-team-h'},'🤝 <b>Spotkania organizacyjne zespołu</b><small>2 razy w roku – terminy ustalasz sama</small>'));
+  [0,1].forEach(function(k){var r=tp.held[k],row=el('div',{class:'std-team-r'+(r?' ok':'')});
+    row.appendChild(el('span',{class:'std-team-n'},(k+1)+'.'));
+    if(r){row.appendChild(el('span',{class:'std-team-t'},'✓ odbyło się '+_fmtDatePL(r.data.date)+(r.data.temat?' – '+_esc(r.data.temat):'')));row.onclick=function(){stdView='view';stdViewRec=r.id;render();window.scrollTo(0,0);};row.style.cursor='pointer';}
+    else{var di=el('input',{class:'fi',type:'date',value:tp.d[k]||''});di.onchange=function(){_stdTeamSet(yr,k,di.value);showToast(di.value?'Termin zapisany ✓':'Termin usunięty');};
+      row.appendChild(di);row.appendChild(btn('📝 Notatka','btn-o btn-sm',function(){_stdOpenForm('team',{date:di.value||today()});}));}
+    box.appendChild(row);});
+  if(tp.held.length>2)box.appendChild(el('div',{class:'std-h'},'Dodatkowe spotkania w tym roku: '+(tp.held.length-2)));
+  return box;
+}
+
+function _stdPlanMonths(yr){yr=yr||_stdYear();var y0=+yr.slice(0,4),out=[],d=new Date(),lim=new Date(d.getFullYear(),d.getMonth()+1,1);
+  var lm=lim.getFullYear()+'-'+String(lim.getMonth()+1).padStart(2,'0'),from=_stdCfg().oweFrom;
+  for(var i=0;i<12;i++){var y=y0+(i>=4?1:0),mm=((8+i)%12)+1,m=y+'-'+String(mm).padStart(2,'0');if(mm===7||mm===8)continue;if(m<from&&yr===_stdYear(from+'-01'))continue;if(m>lm)break;out.push(m);}
+  return out;}
+function _stdPlanChk(g,m){return ((S.stdCfg||{}).planChk||{})[g+'|'+m]||null;}
+function _stdPlanSet(g,m,on){var c=Object.assign({},S.stdCfg||{}),pc=Object.assign({},c.planChk||{});if(on)pc[g+'|'+m]=today();else delete pc[g+'|'+m];c.planChk=pc;setState({stdCfg:c});
+  logChange((on?'Plan zajęć sprawdzony: ':'Odznaczono plan zajęć: ')+g+', '+_stdMonthPL(m));showToast(on?'Zaznaczono: plan sprawdzony ✓':'Odznaczono');}
 
 // ── STAFF ─────────────────────────────────────────────────────────────────────
 var staffEmpId=null, staffFormOpen=false;

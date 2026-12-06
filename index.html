@@ -529,6 +529,8 @@ label.std-step{display:flex}
 .std-prog-r{margin:7px 0}.std-prog-l{font-size:13px;font-weight:800;margin-bottom:3px}.std-prog-l b.up{color:#2E7D4F;font-size:12px}.std-prog-l b.dn{color:#B4493A;font-size:12px}
 .std-prog-bar{position:relative;height:14px;background:#EEF1F7;border-radius:7px;margin:3px 0;overflow:hidden}.std-prog-bar i{display:block;height:100%;border-radius:7px}.std-prog-bar span{position:absolute;right:8px;top:0;font-size:11px;font-weight:700;line-height:14px;color:#3D4A6B}
 .std-pl-help{float:right;margin:-2px 0 0 8px;font-family:inherit;font-size:12px;font-weight:800;color:var(--p);background:#fff;border:1.5px solid #D6DDF0;border-radius:99px;padding:5px 10px;cursor:pointer}
+.td-upd{position:fixed;left:12px;right:12px;bottom:84px;z-index:3500;background:#2F6FE0;color:#fff;font-weight:800;font-size:14.5px;border-radius:16px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 10px 30px rgba(47,111,224,.35)}
+.td-upd button{font-family:inherit;font-weight:900;font-size:14px;border:none;border-radius:99px;padding:8px 16px;background:#fff;color:#2F6FE0;cursor:pointer}
 </style>
 </head>
 <body>
@@ -4058,6 +4060,21 @@ function _admRecHtml(title,child,e){var h='<h1>'+_esc(title)+'</h1><h2>'+_esc(ch
   Object.keys(e).forEach(function(k){var v=e[k];if(/^(id|date|by|byName|bySig|ts|_.*|corrections?)$/.test(k)||v==null||v===''||typeof v==='object')return;if(typeof v==='boolean')v=v?'tak':'nie';
     h+='<div class="fl">'+_esc(ADM_LBL[k]||k)+'</div><div class="fta">'+_esc(String(v)).replace(/\n/g,'<br>')+'</div>';});
   return h+'<div class="sig-row"><div class="sig-box">Podpis opiekunki</div><div class="sig-box">Podpis dyrektora</div></div>';}
+
+// ── automatyczne wykrywanie nowej wersji aplikacji ──
+var TD_BUILD='20261206125923';
+function _tdCheckUpdate(){
+  if(location.protocol!=='https:'||document.getElementById('td-upd'))return;
+  fetch('./index.html?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():'';}).then(function(t){
+    var m=t&&t.match(/var TD_BUILD='([^']+)'/);if(!m||m[1]===TD_BUILD)return;
+    var formOpen=!!(stdForm||(typeof obsFormActive!=='undefined'&&obsFormActive)||(typeof staffFormOpen!=='undefined'&&staffFormOpen)||(typeof accFormActive!=='undefined'&&accFormActive));
+    if(!formOpen&&document.visibilityState!=='visible'){location.reload();return;}
+    var b=document.createElement('div');b.id='td-upd';b.className='td-upd';b.innerHTML='🔄 Jest nowa wersja aplikacji <button>Odśwież</button>';
+    b.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(b);
+  }).catch(function(){});
+}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')setTimeout(_tdCheckUpdate,1500);});
+setInterval(_tdCheckUpdate,5*60*1000);setTimeout(_tdCheckUpdate,8000);
 
 // ── STAFF ─────────────────────────────────────────────────────────────────────
 var staffEmpId=null, staffFormOpen=false;

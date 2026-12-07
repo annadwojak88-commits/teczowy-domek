@@ -531,6 +531,8 @@ label.std-step{display:flex}
 .std-pl-help{float:right;margin:-2px 0 0 8px;font-family:inherit;font-size:12px;font-weight:800;color:var(--p);background:#fff;border:1.5px solid #D6DDF0;border-radius:99px;padding:5px 10px;cursor:pointer}
 .td-upd{position:fixed;left:12px;right:12px;bottom:84px;z-index:3500;background:#2F6FE0;color:#fff;font-weight:800;font-size:14.5px;border-radius:16px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 10px 30px rgba(47,111,224,.35)}
 .td-upd button{font-family:inherit;font-weight:900;font-size:14px;border:none;border-radius:99px;padding:8px 16px;background:#fff;color:#2F6FE0;cursor:pointer}
+
+.sig-lock{font-size:12px;color:#B26A00;background:#FFF6E5;border-radius:8px;padding:4px 8px;margin-top:6px;display:inline-block}
 </style>
 </head>
 <body>
@@ -1210,9 +1212,9 @@ function printDailyMulti(grp, keys){
     body+='<h3>🎓 Zajęcia rozwijające</h3>';
     body+='<table><tr><th>Godziny</th><th>Rodzaj zajęć</th><th>Temat</th><th>Zrealizowano</th><th>Podpis</th></tr>'+entries+'</table>';
     body+='<h3>🌳 Pobyt na świeżym powietrzu</h3>';
-    body+='<table><tr><th>Pora</th><th>Od</th><th>Do</th><th>Zrealizowano</th></tr>';
-    body+='<tr><td>Przedpołudnie</td><td>'+(log.outdoorAM&&log.outdoorAM.from||'')+'</td><td>'+(log.outdoorAM&&log.outdoorAM.to||'')+'</td><td>'+(log.outdoorAM&&log.outdoorAM.done?'✓':'')+'</td></tr>';
-    body+='<tr><td>Popołudnie</td><td>'+(log.outdoorPM&&log.outdoorPM.from||'')+'</td><td>'+(log.outdoorPM&&log.outdoorPM.to||'')+'</td><td>'+(log.outdoorPM&&log.outdoorPM.done?'✓':'')+'</td></tr>';
+    body+='<table><tr><th>Pora</th><th>Od</th><th>Do</th><th>Zrealizowano</th><th>Podpis</th></tr>';
+    body+='<tr><td>Przedpołudnie</td><td>'+(log.outdoorAM&&log.outdoorAM.from||'')+'</td><td>'+(log.outdoorAM&&log.outdoorAM.to||'')+'</td><td>'+(log.outdoorAM&&log.outdoorAM.done?'✓':'')+'</td><td>'+_esc(log.outdoorAM&&log.outdoorAM.done&&log.outdoorAM.sig||'')+'</td></tr>';
+    body+='<tr><td>Popołudnie</td><td>'+(log.outdoorPM&&log.outdoorPM.from||'')+'</td><td>'+(log.outdoorPM&&log.outdoorPM.to||'')+'</td><td>'+(log.outdoorPM&&log.outdoorPM.done?'✓':'')+'</td><td>'+_esc(log.outdoorPM&&log.outdoorPM.done&&log.outdoorPM.sig||'')+'</td></tr>';
     body+='</table>';
     if(log.summary){body+='<h3>📝 Podsumowanie dnia</h3><p>'+log.summary+'</p>';}
     body+='<div class="sig-row"><div class="sig-box">Podpis rano: '+(log.sigAM||'')+'</div><div class="sig-box">Podpis popołudnie: '+(log.sigPM||'')+'</div></div>';
@@ -2243,48 +2245,70 @@ function renderDaily(main){
   }
   const actCard=el('div',{class:'card'});
   actCard.appendChild(el('div',{style:'font-weight:800;font-size:14px;margin-bottom:12px'},'🎓 Zajęcia rozwijające'));
-  log.entries.forEach(function(entry,i){
+  function _lockInfo(o){return o&&o.done&&o.sig&&!isAdmin()&&o.sig!==mySig();}
+  function _sigArea(o,onAdminSet){
+    var box=el('div',{});
+    if(isAdmin()){box.appendChild(sigControl('',o.sig||'',grp,onAdminSet));}
+    else if(o.done&&o.sig){var r=el('div',{class:'sig-box-ro'});r.innerHTML='✍️ '+_esc(o.sig);box.appendChild(r);}
+    else{var r2=el('div',{class:'sig-box-ro empty'});r2.textContent='Podpis wstawi się sam, gdy odhaczysz';box.appendChild(r2);}
+    var b=el('div',{});b.innerHTML=(o.done&&o.by)?_byLine(o).replace('Wpisała:','Odhaczyła:'):'';box.appendChild(b);
+    if(_lockInfo(o))box.appendChild(el('div',{class:'sig-lock'},'🔒 Zmienić może tylko '+o.sig+' lub dyrektor'));
+    return box;
+  }
+  function _toggleDone(o,on){
+    o.done=on;
+    if(on){if(!isAdmin()){o.sig=mySig();}_stampBy(o);}
+    else{o.sig='';delete o.by;}
+  }
+  function entryBlock(i){
+    var entry=log.entries[i];
     const wrap=el('div',{class:'daily-entry'});
     const lbl=el('label',{});
     const cb=el('input',{type:'checkbox'});
-    cb.checked=entry.done;
-    var sigHolder=el('div',{});
-    function touch(){var e=log.entries[i];var changed=false;if(!isAdmin()&&e.sig!==mySig()){e.sig=mySig();changed=true;}_stampBy(e);if(changed)drawSig();byEl.innerHTML=_byLine(e);}
-    function drawSig(){sigHolder.innerHTML='';sigHolder.appendChild(sigControl('',log.entries[i].sig||'',grp,function(v){log.entries[i].sig=v;_stampBy(log.entries[i]);saveLog();drawSig();byEl.innerHTML=_byLine(log.entries[i]);}));}
-    cb.onchange=function(){log.entries[i].done=cb.checked;touch();saveLog();};
+    cb.checked=!!entry.done;
+    var locked=_lockInfo(entry);
+    if(locked)cb.disabled=true;
+    cb.onchange=function(){_toggleDone(log.entries[i],cb.checked);saveLog();wrap.replaceWith(entryBlock(i));};
     lbl.appendChild(cb);
     lbl.appendChild(el('span',{},' '+entry.time+' — '+entry.type));
     wrap.appendChild(lbl);
     const di2=el('input',{class:'fi',placeholder:'Temat zajęć',value:entry.desc||''});
-    di2.oninput=function(){log.entries[i].desc=di2.value;touch();saveLog();};
+    if(locked)di2.readOnly=true;
+    di2.oninput=function(){log.entries[i].desc=di2.value;saveLog();};
     di2.style.marginBottom='6px';
     wrap.appendChild(di2);
-    var byEl=el('div',{});byEl.innerHTML=_byLine(entry);
-    drawSig();
-    wrap.appendChild(sigHolder);wrap.appendChild(byEl);
-    actCard.appendChild(wrap);
-  });
+    wrap.appendChild(_sigArea(entry,function(v){log.entries[i].sig=v;if(v){log.entries[i].done=true;}_stampBy(log.entries[i]);saveLog();wrap.replaceWith(entryBlock(i));}));
+    return wrap;
+  }
+  log.entries.forEach(function(entry,i){actCard.appendChild(entryBlock(i));});
   (function(){var dl=document.getElementById('sig-list');if(!dl){dl=document.createElement('datalist');dl.id='sig-list';document.body.appendChild(dl);}
     var names={};Object.keys(S.dailyLogs||{}).forEach(function(k){var l=S.dailyLogs[k];(l.entries||[]).forEach(function(e){var v=String(e.sig||'').trim();if(v.length>=4)names[v]=(names[v]||0)+1;});});
     dl.innerHTML=Object.keys(names).filter(function(n){return names[n]>=2;}).sort().map(function(n){return '<option value="'+_esc(n)+'">';}).join('');})();
   main.appendChild(actCard);
   const outCard=el('div',{class:'card'});
   outCard.appendChild(el('div',{style:'font-weight:800;font-size:14px;margin-bottom:12px'},'🌳 Pobyt na świeżym powietrzu'));
-  [['outdoorAM','Przedpołudnie'],['outdoorPM','Popołudnie']].forEach(function(fp){var field=fp[0],lbl=fp[1];
+  function outBlock(field,lbl){
+    if(!log[field])log[field]={done:false,from:'',to:'',desc:'',sig:''};
+    var o=log[field];
     const wrap=el('div',{class:'daily-entry'});
     const lb=el('label',{});
     const cb=el('input',{type:'checkbox'});
-    cb.checked=log[field]&&log[field].done;
-    cb.onchange=function(){log[field].done=cb.checked;_stampBy(log[field]);saveLog();};
+    cb.checked=!!o.done;
+    var locked=_lockInfo(o);
+    if(locked)cb.disabled=true;
+    cb.onchange=function(){_toggleDone(log[field],cb.checked);saveLog();wrap.replaceWith(outBlock(field,lbl));};
     lb.appendChild(cb);lb.appendChild(el('span',{},' '+lbl));
     wrap.appendChild(lb);
     const row=el('div',{class:'row2'});
-    const f1=inp('Od',log[field]&&log[field].from||'',function(v){log[field].from=v;saveLog();});
-    const f2=inp('Do',log[field]&&log[field].to||'',function(v){log[field].to=v;saveLog();});
+    const f1=inp('Od',o.from||'',function(v){log[field].from=v;saveLog();});
+    const f2=inp('Do',o.to||'',function(v){log[field].to=v;saveLog();});
+    if(locked)[f1,f2].forEach(function(f){var x=f.querySelector('input');if(x)x.readOnly=true;});
     row.appendChild(f1);row.appendChild(f2);
     wrap.appendChild(row);
-    outCard.appendChild(wrap);
-  });
+    wrap.appendChild(_sigArea(o,function(v){log[field].sig=v;if(v){log[field].done=true;}_stampBy(log[field]);saveLog();wrap.replaceWith(outBlock(field,lbl));}));
+    return wrap;
+  }
+  [['outdoorAM','Przedpołudnie'],['outdoorPM','Popołudnie']].forEach(function(fp){outCard.appendChild(outBlock(fp[0],fp[1]));});
   main.appendChild(outCard);
 
   const sumCard=el('div',{class:'card'});
@@ -2312,9 +2336,9 @@ function renderDaily(main){
     wn.document.write('<h3>🎓 Zajęcia rozwijające</h3>');
     wn.document.write('<table><tr><th>Godziny</th><th>Rodzaj</th><th>Temat</th><th>Zrealizowano</th><th>Podpis</th></tr>'+entries+'</table>');
     wn.document.write('<h3>🌳 Pobyt na świeżym powietrzu</h3>');
-    wn.document.write('<table><tr><th>Pora</th><th>Od</th><th>Do</th><th>Zrealizowano</th></tr>');
-    wn.document.write('<tr><td>Przedpołudnie</td><td>'+(log.outdoorAM&&log.outdoorAM.from||'')+'</td><td>'+(log.outdoorAM&&log.outdoorAM.to||'')+'</td><td>'+(log.outdoorAM&&log.outdoorAM.done?'✓':'')+'</td></tr>');
-    wn.document.write('<tr><td>Popołudnie</td><td>'+(log.outdoorPM&&log.outdoorPM.from||'')+'</td><td>'+(log.outdoorPM&&log.outdoorPM.to||'')+'</td><td>'+(log.outdoorPM&&log.outdoorPM.done?'✓':'')+'</td></tr>');
+    wn.document.write('<table><tr><th>Pora</th><th>Od</th><th>Do</th><th>Zrealizowano</th><th>Podpis</th></tr>');
+    wn.document.write('<tr><td>Przedpołudnie</td><td>'+(log.outdoorAM&&log.outdoorAM.from||'')+'</td><td>'+(log.outdoorAM&&log.outdoorAM.to||'')+'</td><td>'+(log.outdoorAM&&log.outdoorAM.done?'✓':'')+'</td><td>'+_esc(log.outdoorAM&&log.outdoorAM.done&&log.outdoorAM.sig||'')+'</td></tr>');
+    wn.document.write('<tr><td>Popołudnie</td><td>'+(log.outdoorPM&&log.outdoorPM.from||'')+'</td><td>'+(log.outdoorPM&&log.outdoorPM.to||'')+'</td><td>'+(log.outdoorPM&&log.outdoorPM.done?'✓':'')+'</td><td>'+_esc(log.outdoorPM&&log.outdoorPM.done&&log.outdoorPM.sig||'')+'</td></tr>');
     wn.document.write('</table>');
     if(log.summary){wn.document.write('<h3>📝 Podsumowanie dnia</h3><p>'+log.summary+'</p>');}
     wn.document.write('<div class="sig-row"><div class="sig-box">Podpis rano: '+(log.sigAM||'')+'</div><div class="sig-box">Podpis popołudnie: '+(log.sigPM||'')+'</div></div>');
@@ -4062,7 +4086,7 @@ function _admRecHtml(title,child,e){var h='<h1>'+_esc(title)+'</h1><h2>'+_esc(ch
   return h+'<div class="sig-row"><div class="sig-box">Podpis opiekunki</div><div class="sig-box">Podpis dyrektora</div></div>';}
 
 // ── automatyczne wykrywanie nowej wersji aplikacji ──
-var TD_BUILD='20261206125923';
+var TD_BUILD='20261207090814';
 function _tdCheckUpdate(){
   if(location.protocol!=='https:'||document.getElementById('td-upd'))return;
   fetch('./index.html?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():'';}).then(function(t){
